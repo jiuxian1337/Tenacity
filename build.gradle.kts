@@ -193,11 +193,21 @@ tasks.jar {
     }
 }
 
-tasks.named<JavaExec>("run") {
-    dependsOn(extractNatives, downloadMcAssets)
+fun JavaExec.minecraftRuntime() {
+    mainClass.set("Start")
+    classpath = sourceSets.main.get().runtimeClasspath
     workingDir = projectDir
+    dependsOn(extractNatives, downloadMcAssets)
     jvmArgs(
         "-Djava.library.path=${nativesDir.get().asFile.absolutePath}",
         "-Dtenacity.assetsDir=${mcAssetsDir.absolutePath}"
     )
+}
+
+tasks.named<JavaExec>("run") { minecraftRuntime() }
+
+tasks.register<JavaExec>("runClient") {
+    group = "minecraft"
+    description = "启动 Minecraft 客户端"
+    minecraftRuntime()
 }
