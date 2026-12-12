@@ -1,15 +1,7 @@
 import groovy.json.JsonSlurper
-import org.gradle.api.logging.Logger
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import java.io.File
-import java.io.IOException
-import java.net.HttpURLConnection
 import java.net.URI
-import java.security.MessageDigest
-import java.util.Collections
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 
 plugins {
     java
@@ -126,7 +118,7 @@ tasks.processResources {
     }
 }
 
-val nativesPlatform: String = providers.gradleProperty("targetOs").getOrElse(
+val nativesPlatform = providers.gradleProperty("targetOs").getOrElse(
     when {
         System.getProperty("os.name").lowercase().contains("win") -> "windows"
         System.getProperty("os.name").lowercase().contains("mac") -> "osx"
@@ -134,7 +126,7 @@ val nativesPlatform: String = providers.gradleProperty("targetOs").getOrElse(
     }
 )
 
-val natives: Configuration = configurations.create("natives") {
+val natives = configurations.create("natives") {
     isCanBeConsumed = false
     isCanBeResolved = true
 }
@@ -151,20 +143,36 @@ val extractNatives = tasks.register<Sync>("extractNatives") {
     into(nativesDir)
 }
 
-val mcVersion: String = providers.gradleProperty("mcVersion").getOrElse("1.8.9")
-val mcAssetsCacheRoot: File = providers.gradleProperty("mcAssetsCache")
-    .map { project.file(it) }
-    .getOrElse(project.gradle.gradleUserHomeDir.resolve("caches/tenacity-mc-assets"))
-val mcAssetsVersionDir: File = mcAssetsCacheRoot.resolve(mcVersion)
-val mcAssetsDir: File = mcAssetsVersionDir.resolve("assets")
+val mcVersion = "1.8.9"
+val mcAssetsDir = gradle.gradleUserHomeDir.resolve("caches/tenacity-mc-assets/$mcVersion/assets")
+
+fun download(url: String, file: File) {
+    file.parentFile.mkdirs()
+    file.writeBytes(URI(url).toURL().readBytes())
+}
 
 val downloadMcAssets = tasks.register("downloadMcAssets") {
     group = "minecraft"
-    description = "下载 Minecraft $mcVersion 运行时资源到本地缓存"
-    inputs.property("mcVersion", mcVersion)
-    outputs.dir(mcAssetsVersionDir)
+    description = "下载 Minecraft $mcVersion 运行时资源到 $mcAssetsDir"
+    outputs.dir(mcAssetsDir)
     doLast {
-        downloadMinecraftAssets(mcVersion, mcAssetsVersionDir, logger)
+        @Suppress("UNCHECKED_CAST")
+        val versions = JsonSlurper().parse(URI("https://launchermeta.mojang.com/mc/game/version_manifest.json").toURL()) as Map<String, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val versionUrl = (versions["versions"] as List<Map<String, Any?>>).first { it["id"] == mcVersion }["url"] as String
+        @Suppress("UNCHECKED_CAST")
+        val index = (JsonSlurper().parse(URI(versionUrl).toURL()) as Map<String, Any?>)["assetIndex"] as Map<String, Any?>
+        val indexFile = File(mcAssetsDir, "indexes/${index["id"]}.json")
+        if (!indexFile.exists()) download(index["url"] as String, indexFile)
+
+        @Suppress("UNCHECKED_CAST")
+        val objects = (JsonSlurper().parse(indexFile) as Map<String, Any?>)["objects"] as Map<String, Map<String, Any?>>
+        val hashes = objects.values.map { it["hash"] as String }.toSet()
+        logger.lifecycle("Minecraft $mcVersion: ${hashes.size} assets")
+        hashes.parallelStream().forEach { hash ->
+            val file = File(mcAssetsDir, "objects/${hash.take(2)}/$hash")
+            if (!file.exists()) download("https://resources.download.minecraft.net/${hash.take(2)}/$hash", file)
+        }
     }
 }
 
@@ -182,175 +190,4 @@ tasks.named<JavaExec>("run") {
         "-Djava.library.path=${nativesDir.get().asFile.absolutePath}",
         "-Dtenacity.assetsDir=${mcAssetsDir.absolutePath}"
     )
-}
-
-@Suppress("UNCHECKED_CAST")
-fun parseJson(text: String): Map<String, Any?> = JsonSlurper().parseText(text) as Map<String, Any?>
-
-fun sha1Of(file: File): String {
-    val digest = MessageDigest.getInstance("SHA-1")
-    file.inputStream().use { input ->
-        val buffer = ByteArray(64 * 1024)
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            digest.update(buffer, 0, read)
-        }
-    }
-    return digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
-}
-
-fun httpGetText(url: String, retries: Int = 3): String {
-    var lastError: Exception? = null
-    for (attempt in 1..retries) {
-        try {
-            val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15_000
-                readTimeout = 120_000
-                instanceFollowRedirects = true
-            }
-            try {
-                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                    throw IOException("HTTP ${connection.responseCode}")
-                }
-                return connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
-            } finally {
-                connection.disconnect()
-            }
-        } catch (e: Exception) {
-            lastError = e
-            Thread.sleep(500L * attempt)
-        }
-    }
-    throw IOException("GET $url", lastError)
-}
-
-fun httpDownload(
-    url: String,
-    target: File,
-    expectedSha1: String?,
-    expectedSize: Long?,
-    log: Logger,
-    retries: Int = 3
-) {
-    target.parentFile?.mkdirs()
-    val temp = File(target.parentFile, target.name + ".part")
-    var lastError: Exception? = null
-    for (attempt in 1..retries) {
-        try {
-            val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15_000
-                readTimeout = 300_000
-                instanceFollowRedirects = true
-            }
-            try {
-                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                    throw IOException("HTTP ${connection.responseCode}")
-                }
-                connection.inputStream.use { input ->
-                    temp.outputStream().use { output -> input.copyTo(output) }
-                }
-            } finally {
-                connection.disconnect()
-            }
-            if (expectedSize != null && temp.length() != expectedSize) {
-                throw IOException("size ${temp.length()} != $expectedSize")
-            }
-            if (expectedSha1 != null && sha1Of(temp) != expectedSha1) {
-                throw IOException("sha1 mismatch")
-            }
-            if (target.isFile) target.delete()
-            if (!temp.renameTo(target)) {
-                temp.copyTo(target, overwrite = true)
-                temp.delete()
-            }
-            return
-        } catch (e: Exception) {
-            lastError = e
-            temp.delete()
-            if (attempt < retries) {
-                log.info("retry $attempt/$retries: $url (${e.message})")
-                Thread.sleep(500L * attempt)
-            }
-        }
-    }
-    throw IOException("download failed: $url", lastError)
-}
-
-fun downloadMinecraftAssets(version: String, outputRoot: File, log: Logger) {
-    log.lifecycle("fetch version manifest")
-    val manifest = parseJson(httpGetText("https://launchermeta.mojang.com/mc/game/version_manifest.json"))
-    @Suppress("UNCHECKED_CAST")
-    val versions = manifest["versions"] as? List<Map<String, Any?>>
-        ?: throw GradleException("bad version manifest")
-    val versionUrl = versions.firstOrNull { it["id"] == version }?.get("url") as? String
-        ?: throw GradleException("unknown Minecraft version $version")
-
-    log.lifecycle("fetch version info $version")
-    val versionJson = parseJson(httpGetText(versionUrl))
-    @Suppress("UNCHECKED_CAST")
-    val assetIndex = versionJson["assetIndex"] as? Map<String, Any?>
-        ?: throw GradleException("no assetIndex for $version")
-    val indexId = assetIndex["id"] as String
-    val indexUrl = assetIndex["url"] as String
-    val indexSha1 = assetIndex["sha1"] as String
-    val indexSize = (assetIndex["size"] as Number).toLong()
-
-    val assetsRoot = File(outputRoot, "assets")
-    val indexFile = File(assetsRoot, "indexes/$indexId.json")
-    if (indexFile.isFile && sha1Of(indexFile) == indexSha1) {
-        log.lifecycle("asset index cached: $indexFile")
-    } else {
-        log.lifecycle("download asset index $indexId")
-        httpDownload(indexUrl, indexFile, indexSha1, indexSize, log)
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    val objects = parseJson(indexFile.readText())["objects"] as? Map<String, Any?>
-        ?: throw GradleException("bad asset index")
-    val uniqueObjects = LinkedHashMap<String, Long>()
-    for (value in objects.values) {
-        @Suppress("UNCHECKED_CAST")
-        val entry = value as? Map<String, Any?> ?: continue
-        val hash = entry["hash"] as? String ?: continue
-        uniqueObjects[hash] = (entry["size"] as Number).toLong()
-    }
-
-    val objectsRoot = File(assetsRoot, "objects")
-    val total = uniqueObjects.size
-    log.lifecycle("assets for Minecraft $version: $total objects")
-
-    val pool = Executors.newFixedThreadPool(8)
-    val failures = Collections.synchronizedList(mutableListOf<String>())
-    val completed = AtomicInteger()
-    for ((hash, size) in uniqueObjects) {
-        pool.execute {
-            val target = File(objectsRoot, "${hash.substring(0, 2)}/$hash")
-            try {
-                if (!(target.isFile && target.length() == size)) {
-                    httpDownload(
-                        "https://resources.download.minecraft.net/${hash.substring(0, 2)}/$hash",
-                        target, hash, size, log
-                    )
-                }
-            } catch (e: Exception) {
-                failures.add("$hash (${size}B): ${e.message}")
-            }
-            val done = completed.incrementAndGet()
-            if (done % 100 == 0 || done == total) {
-                log.lifecycle("  objects $done/$total")
-            }
-        }
-    }
-    pool.shutdown()
-    if (!pool.awaitTermination(30, TimeUnit.MINUTES)) {
-        pool.shutdownNow()
-        throw GradleException("assets download timeout")
-    }
-    if (failures.isNotEmpty()) {
-        throw GradleException(
-            "${failures.size} asset objects failed:\n" + failures.take(10).joinToString("\n")
-        )
-    }
-    log.lifecycle("assets ready: $assetsRoot")
 }
