@@ -1,33 +1,21 @@
-# Gradle 构建缓存与产物
 .gradle/
 build/
 out/
-
-# IntelliJ IDEA（由 Gradle 导入工程，无需 .iml）
 .idea/
 *.iml
 *.ipr
 *.iws
-
-# macOS
 .DS_Store
 .AppleDouble
 .LSOverride
-
-# Java 编译产物
 *.class
 hs_err_pid*
 replay_pid*
 *.log
 logs/
 run/
-
-# 旧的本地依赖目录：迁移到 Gradle 后已由 Maven 依赖替代，不再跟踪
-# （IntentGuard 注解 jar 没有公开 Maven 坐标，是唯一保留的本地依赖）
+Tenacity/
+ViaMCP/
 libs/*.jar
 !libs/IntentGuard-Annotations-1.0.jar
 natives/
-
-# 客户端运行期生成的配置/缓存目录
-Tenacity/
-ViaMCP/

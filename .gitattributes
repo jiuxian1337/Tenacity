@@ -1,6 +1,5 @@
-# Gradle wrapper 跨平台换行符
-*.bat   text eol=crlf
-gradlew  text eol=lf
-*.jar   binary
-*.png   binary
+*.bat text eol=crlf
+gradlew text eol=lf
+*.jar binary
+*.png binary
 *.class binary
