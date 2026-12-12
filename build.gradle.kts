@@ -101,7 +101,7 @@ dependencies {
     implementation("com.github.JnCrMx:discord-game-sdk4j:0.5.4")
     implementation("com.viaversion:viaversion:4.4.2")
     implementation("com.viaversion:viabackwards:4.4.2")
-    implementation("com.viaversion:viarewind-core:2.0.3")
+    implementation("com.viaversion:viarewind-core:2.0.3-SNAPSHOT")
 
     compileOnly("org.projectlombok:lombok:1.18.24")
     annotationProcessor("org.projectlombok:lombok:1.18.24")

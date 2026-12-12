@@ -19,3 +19,8 @@ ViaMCP/
 libs/*.jar
 !libs/IntentGuard-Annotations-1.0.jar
 natives/
+crash-reports/
+screenshots/
+saves/
+resourcepacks/
+shaderpacks/
