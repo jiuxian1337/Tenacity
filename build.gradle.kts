@@ -2,6 +2,7 @@ import groovy.json.JsonSlurper
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import java.io.File
 import java.net.URI
+import java.security.MessageDigest
 
 plugins {
     java
@@ -151,6 +152,10 @@ fun download(url: String, file: File) {
     file.writeBytes(URI(url).toURL().readBytes())
 }
 
+fun sha1(file: File): String =
+    MessageDigest.getInstance("SHA-1").digest(file.readBytes())
+        .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
 val downloadMcAssets = tasks.register("downloadMcAssets") {
     group = "minecraft"
     description = "下载 Minecraft $mcVersion 运行时资源到 $mcAssetsDir"
@@ -171,7 +176,12 @@ val downloadMcAssets = tasks.register("downloadMcAssets") {
         logger.lifecycle("Minecraft $mcVersion: ${hashes.size} assets")
         hashes.parallelStream().forEach { hash ->
             val file = File(mcAssetsDir, "objects/${hash.take(2)}/$hash")
-            if (!file.exists()) download("https://resources.download.minecraft.net/${hash.take(2)}/$hash", file)
+            if (file.exists()) return@forEach
+            download("https://resources.download.minecraft.net/${hash.take(2)}/$hash", file)
+            if (sha1(file) != hash) {
+                file.delete()
+                error("SHA-1 mismatch: $file")
+            }
         }
     }
 }
