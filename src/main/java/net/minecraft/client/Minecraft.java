@@ -1490,8 +1490,7 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
             Mouse.setCursorPosition((Display.getX() + Display.getWidth()) >> 1, (Display.getY() + Display.getHeight()) >> 1);
             if (grabbed)
                 Mouse.setGrabbed(true);
-            Display.setResizable(false);
-            Display.setResizable(true);
+            toggleResizable();
             return true;
         } catch (LWJGLException exception) {
             logger.error("Couldn't toggle fullscreen", exception);
@@ -1499,9 +1498,17 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
         return false;
     }
 
+    private static void toggleResizable()
+    {
+        if (Util.getOSType() != Util.EnumOS.OSX)
+        {
+            Display.setResizable(false);
+            Display.setResizable(true);
+        }
+    }
+
     private void displayCommon() {
-        Display.setResizable(false);
-        Display.setResizable(true);
+        toggleResizable();
         Dimension dimension = Toolkit.getDefaultToolkit().getScreenSize();
         int x = (int) ((dimension.getWidth() - Display.getWidth()) / 2);
         int y = (int) ((dimension.getHeight() - Display.getHeight()) / 2);

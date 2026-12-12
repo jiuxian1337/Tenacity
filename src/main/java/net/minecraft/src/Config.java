@@ -1859,8 +1859,7 @@ public class Config
                 Display.destroy();
                 Display.setDisplayMode(displaymode);
                 Display.create((new PixelFormat()).withDepthBits(24).withSamples(i));
-                Display.setResizable(false);
-                Display.setResizable(true);
+                toggleResizable();
             }
             catch (LWJGLException lwjglexception2)
             {
@@ -1871,8 +1870,7 @@ public class Config
                 {
                     Display.setDisplayMode(displaymode);
                     Display.create((new PixelFormat()).withDepthBits(24));
-                    Display.setResizable(false);
-                    Display.setResizable(true);
+                    toggleResizable();
                 }
                 catch (LWJGLException lwjglexception1)
                 {
@@ -1882,8 +1880,7 @@ public class Config
                     {
                         Display.setDisplayMode(displaymode);
                         Display.create();
-                        Display.setResizable(false);
-                        Display.setResizable(true);
+                        toggleResizable();
                     }
                     catch (LWJGLException lwjglexception)
                     {
@@ -1933,6 +1930,15 @@ public class Config
 
         bytebuffer.flip();
         return bytebuffer;
+    }
+
+    private static void toggleResizable()
+    {
+        if (net.minecraft.util.Util.getOSType() != net.minecraft.util.Util.EnumOS.OSX)
+        {
+            Display.setResizable(false);
+            Display.setResizable(true);
+        }
     }
 
     public static void checkDisplayMode()
@@ -2007,8 +2013,7 @@ public class Config
                 minecraft.gameSettings.updateVSync();
                 Display.update();
                 GlStateManager.enableTexture2D();
-                Display.setResizable(false);
-                Display.setResizable(true);
+                toggleResizable();
             }
         }
         catch (Exception exception)
