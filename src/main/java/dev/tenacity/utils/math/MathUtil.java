@@ -5,9 +5,19 @@ import net.minecraft.util.MathHelper;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class MathUtil {
+    public static final Random RANDOM = new Random();
+
+    public static float random(float min, float max) {
+        return min >= max ? min : RANDOM.nextFloat() * (max - min) + min;
+    }
+
+    public static double random(double min, double max) {
+        return min >= max ? min : RANDOM.nextDouble() * (max - min) + min;
+    }
 
     public static double getRandom(double min, double max) {
         if (min == max) {

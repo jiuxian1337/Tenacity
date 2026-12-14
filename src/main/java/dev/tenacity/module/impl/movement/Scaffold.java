@@ -3,10 +3,8 @@ package dev.tenacity.module.impl.movement;
 import dev.tenacity.event.api.EventType;
 import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.game.TickEvent;
-import dev.tenacity.event.impl.player.JumpEvent;
 import dev.tenacity.event.impl.player.MoveInputEvent;
 import dev.tenacity.event.impl.player.PreUpdateEvent;
-import dev.tenacity.event.impl.player.StrafeEvent;
 import dev.tenacity.event.impl.render.Render3DEvent;
 import dev.tenacity.module.Category;
 import dev.tenacity.module.Module;
@@ -15,12 +13,16 @@ import dev.tenacity.module.settings.impl.BooleanSetting;
 import dev.tenacity.module.settings.impl.ColorSetting;
 import dev.tenacity.module.settings.impl.ModeSetting;
 import dev.tenacity.module.settings.impl.NumberSetting;
+import dev.tenacity.utils.math.MathUtil;
 import dev.tenacity.utils.player.ChatUtil;
 import dev.tenacity.utils.player.FallingPlayer;
 import dev.tenacity.utils.player.MovementUtils;
 import dev.tenacity.utils.render.ColorUtil;
+import dev.tenacity.utils.render.RenderUtil;
 import dev.tenacity.utils.rotation.MovementFix;
+import dev.tenacity.utils.rotation.RayCastUtil;
 import dev.tenacity.utils.rotation.RotationManager;
+import dev.tenacity.utils.rotation.RotationUtil;
 import dev.tenacity.utils.tuples.Pair;
 import dev.tenacity.utils.vector.Vector2f;
 import net.minecraft.block.Block;
@@ -124,8 +126,6 @@ public class Scaffold extends Module {
     ));
 
     private static final int ESP_LIFE = 14;
-    private static final double ROTATION_SPEED_SCALE = 18.0D;
-    private static final Random RANDOM = new Random();
 
     private final BooleanSetting telly = new BooleanSetting("Telly", false);
     private final BooleanSetting esp = new BooleanSetting("ESP", true);
@@ -137,13 +137,12 @@ public class Scaffold extends Module {
     private final NumberSetting espCount = new NumberSetting("ESP Count", 5, 10, 1, 1);
     private final BooleanSetting snap = new BooleanSetting("Snap", false);
     private final NumberSetting snapDist = new NumberSetting("Snap Dist", 0.1, 1, 0, 0.01);
-    private final BooleanSetting degrees45 = new BooleanSetting("45 Degrees", false);
     private final BooleanSetting swing = new BooleanSetting("Swing", true);
-    private final ModeSetting rotMod = new ModeSetting("RotationMode", "Rise", "Rise", "Heypixel");
+    private final ModeSetting rotMod = new ModeSetting("RotationMode", "Noraml", "Noraml", "WatchDog");
     private final ModeSetting rayCast = new ModeSetting("RayCast", "Normal", "Normal", "Strict");
-    private final NumberSetting rotateSpeed = new NumberSetting("RotSpeed", 127, 180, 1, 1);
-    private final NumberSetting rotateSpeed2 = new NumberSetting("RotSpeed2", 36, 180, 1, 1);
-    private final NumberSetting rotateBackSpeed = new NumberSetting("BackSpeed", 180, 180, 1, 1);
+    private final NumberSetting rotateSpeed = new NumberSetting("RotSpeed", 7, 10, 1, 1);
+    private final NumberSetting rotateSpeed2 = new NumberSetting("RotSpeed2", 2, 10, 1, 1);
+    private final NumberSetting rotateBackSpeed = new NumberSetting("BackSpeed", 10, 10, 1, 1);
     private final NumberSetting tellyTick = new NumberSetting("TellyTicks", 1, 6, 0, 1);
     private final BooleanSetting safeWalk = new BooleanSetting("SafeWalk", false);
     private final NumberSetting edgeDist = new NumberSetting("Edge Dist", 0.1, 1, 0, 0.01);
@@ -174,13 +173,13 @@ public class Scaffold extends Module {
         espCount.addParent(esp, BooleanSetting::isEnabled);
         snap.addParent(telly, setting -> !setting.isEnabled());
         snapDist.addParent(snap, setting -> setting.isEnabled() && !telly.isEnabled());
-        rotateSpeed2.addParent(rotMod, setting -> setting.is("Heypixel"));
+        rotateSpeed2.addParent(rotMod, setting -> setting.is("WatchDog"));
         rotateBackSpeed.addParent(telly, BooleanSetting::isEnabled);
         tellyTick.addParent(telly, BooleanSetting::isEnabled);
         safeWalk.addParent(telly, setting -> !setting.isEnabled());
         edgeDist.addParent(safeWalk, setting -> setting.isEnabled() && !telly.isEnabled());
 
-        addSettings(telly, esp, espSync, espColor, indexMultiplier, espFill, espOutline, espCount, snap, snapDist, degrees45,
+        addSettings(telly, esp, espSync, espColor, indexMultiplier, espFill, espOutline, espCount, snap, snapDist,
                 swing, rotMod, rayCast, rotateSpeed, rotateSpeed2, rotateBackSpeed, tellyTick, safeWalk, edgeDist);
     }
 
@@ -191,7 +190,7 @@ public class Scaffold extends Module {
 
     @Override
     public String getSuffix() {
-        return telly.isEnabled() ? "Telly" : snap.isEnabled() ? "Snap" : "Normal";
+        return rotMod.getMode();
     }
 
     @EventTarget
@@ -214,42 +213,6 @@ public class Scaffold extends Module {
 
         getBlockInfo();
         recordEspTrail();
-
-        boolean reachable = true;
-        if (mc.thePlayer.motionY < -0.1D && blockPos != null) {
-            FallingPlayer fallingPlayer = new FallingPlayer(mc.thePlayer);
-            fallingPlayer.calculate(2);
-            if (blockPos.getY() > fallingPlayer.getY()) {
-                reachable = false;
-            }
-        }
-
-        double strength = Math.sqrt(mc.thePlayer.motionX * mc.thePlayer.motionX + mc.thePlayer.motionZ * mc.thePlayer.motionZ);
-        if (strength >= 1.5D) {
-            ChatUtil.print(true, "你也是要飞了: " + strength);
-        }
-
-        if ((!reachable || strength >= 1.5D) && rotateCount <= 8 && getBlockCount() >= 1 && isValidStack(mc.thePlayer.inventory.getCurrentItem())) {
-            rotateCount++;
-            if (blockPos == null) {
-                return;
-            }
-
-            rotation = getRotation(blockPos, enumFacing);
-            RotationManager.rotations = rotation;
-            RotationManager.setActive(true);
-            mc.getNetHandler().addToSendQueue(new C03PacketPlayer.C05PacketPlayerLook(rotation.x, rotation.y, mc.thePlayer.onGround));
-
-            boolean result = mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.inventory.getCurrentItem(), blockPos, enumFacing, getVec3(blockPos, enumFacing));
-            if (swing.isEnabled() && result) {
-                mc.getNetHandler().addToSendQueue(new C0APacketAnimation());
-            }
-
-            onPreUpdate(event);
-            return;
-        } else {
-            rotateCount = 0;
-        }
 
         if (telly.isEnabled()) {
             handleTelly();
@@ -276,107 +239,24 @@ public class Scaffold extends Module {
         if (mc.thePlayer.onGround && isOnBlockEdge(edgeDist.getValue().floatValue()) && safeWalk.isEnabled() && !telly.isEnabled()) {
             event.setSneak(true);
         }
-
-        if (RotationManager.isActive() && RotationManager.rotations != null) {
-            fixMovement(event, RotationManager.rotations.x);
-        }
-    }
-
-    private static void fixMovement(MoveInputEvent event, float yaw) {
-        float forward = event.getForward();
-        float strafe = event.getStrafe();
-        int angleUnit = 45;
-        float angleTolerance = 22.5F;
-        float directionFactor = Math.max(Math.abs(forward), Math.abs(strafe));
-        double angleDifference = MathHelper.wrapAngleTo180_double(direction(forward, strafe) - yaw);
-        double angleDistance = Math.abs(angleDifference);
-        forward = 0.0F;
-        strafe = 0.0F;
-
-        if (angleDistance <= (double) ((float) angleUnit + angleTolerance)) {
-            forward++;
-        } else if (angleDistance >= (double) (180.0F - (float) angleUnit - angleTolerance)) {
-            forward--;
-        }
-
-        if (angleDifference >= (double) ((float) angleUnit - angleTolerance) && angleDifference <= (double) (180.0F - (float) angleUnit + angleTolerance)) {
-            strafe--;
-        } else if (angleDifference <= (double) ((float) (-angleUnit) + angleTolerance) && angleDifference >= (double) (-180.0F + (float) angleUnit - angleTolerance)) {
-            strafe++;
-        }
-
-        forward *= directionFactor;
-        strafe *= directionFactor;
-        event.setForward(forward);
-        event.setStrafe(strafe);
-    }
-
-    private static float direction(float forward, float strafe) {
-        float direction = mc.thePlayer.rotationYaw;
-        boolean isMovingForward = forward > 0.0F;
-        boolean isMovingBack = forward < 0.0F;
-        boolean isMovingRight = strafe > 0.0F;
-        boolean isMovingLeft = strafe < 0.0F;
-        boolean isMovingSideways = isMovingRight || isMovingLeft;
-        boolean isMovingStraight = isMovingForward || isMovingBack;
-
-        if (forward != 0.0F || strafe != 0.0F) {
-            if (isMovingBack && !isMovingSideways) {
-                return direction + 180.0F;
-            }
-            if (isMovingForward && isMovingLeft) {
-                return direction + 45.0F;
-            }
-            if (isMovingForward && isMovingRight) {
-                return direction - 45.0F;
-            }
-            if (!isMovingStraight && isMovingLeft) {
-                return direction + 90.0F;
-            }
-            if (!isMovingStraight && isMovingRight) {
-                return direction - 90.0F;
-            }
-            if (isMovingBack && isMovingLeft) {
-                return direction + 135.0F;
-            }
-            if (isMovingBack) {
-                return direction - 135.0F;
-            }
-        }
-
-        return direction;
-    }
-
-    @EventTarget
-    public void onStrafe(StrafeEvent event) {
-        if (RotationManager.isActive() && RotationManager.rotations != null) {
-            event.setYaw(RotationManager.rotations.x);
-        }
-    }
-
-    @EventTarget
-    public void onJump(JumpEvent event) {
-        if (RotationManager.isActive() && RotationManager.rotations != null) {
-            event.setYaw(RotationManager.rotations.x);
-        }
     }
 
     private void handleTelly() {
-        if (mc.thePlayer.onGround && (strafeInput != 0.0F || forwardInput != 0.0F)) {
-            RotationManager.setRotations(new Vector2f(rawInputYaw, rotation == null ? mc.thePlayer.rotationPitch : rotation.y), rotateBackSpeed.getValue().floatValue() / ROTATION_SPEED_SCALE, MovementFix.OFF);
+        if (mc.thePlayer.onGround) {
+            RotationManager.setRotations(new Vector2f(mc.thePlayer.rotationYaw, rotation == null ? mc.thePlayer.rotationPitch : rotation.y), rotateBackSpeed.getValue().floatValue(), MovementFix.NORMAL);
             return;
         }
 
-        rotation = getRotation(blockPos, enumFacing);
+        rotation = getRotation();
         int speed = rotateSpeed.getValue().intValue();
-        if (rotMod.is("Heypixel")) {
+        if (rotMod.is("WatchDog")) {
             if (airTick == 1) {
                 speed = rotateSpeed.getValue().intValue();
             } else {
                 speed = rotateSpeed2.getValue().intValue();
             }
         }
-        RotationManager.setRotations(rotation, speed / ROTATION_SPEED_SCALE, MovementFix.OFF);
+        RotationManager.setRotations(rotation, speed, MovementFix.NORMAL);
         if (airTick > tellyTick.getValue().intValue()) {
             place();
         }
@@ -384,8 +264,8 @@ public class Scaffold extends Module {
 
     private void handleNormal() {
         if (isOnBlockEdge(snapDist.getValue().floatValue()) || !snap.isEnabled() || !mc.thePlayer.onGround) {
-            rotation = getRotation(blockPos, enumFacing);
-            RotationManager.setRotations(rotation, rotateSpeed.getValue().doubleValue() / ROTATION_SPEED_SCALE, MovementFix.OFF);
+            rotation = getRotation();
+            RotationManager.setRotations(rotation, rotateSpeed.getValue().doubleValue(), MovementFix.NORMAL);
         }
 
         place();
@@ -419,18 +299,12 @@ public class Scaffold extends Module {
         if (!onAir() || blockPos == null || enumFacing == null || !isValidStack(mc.thePlayer.inventory.getCurrentItem())) {
             return;
         }
+        if (rayCast.is("None") || RayCastUtil.overBlock(RotationManager.getRotation(), enumFacing, blockPos, rayCast.is("Strict"))) {
+            boolean result = mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.inventory.getCurrentItem(), blockPos, enumFacing, getVec3(blockPos, enumFacing));
 
-        if (rayCast.is("Normal") && !overBlock(RotationManager.getRotation(), blockPos, null, false)) {
-            return;
-        }
-        if (rayCast.is("Strict") && !overBlock(RotationManager.getRotation(), blockPos, enumFacing, true)) {
-            return;
-        }
-
-        boolean result = mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.inventory.getCurrentItem(), blockPos, enumFacing, getVec3(blockPos, enumFacing));
-
-        if (swing.isEnabled() && result) {
-            mc.getNetHandler().addToSendQueue(new C0APacketAnimation());
+            if (swing.isEnabled() && result) {
+                mc.getNetHandler().addToSendQueue(new C0APacketAnimation());
+            }
         }
     }
 
@@ -527,93 +401,23 @@ public class Scaffold extends Module {
         return mc.theWorld.getBlockState(base).getBlock().isReplaceable(mc.theWorld, base);
     }
 
-    private Vector2f getRotation(BlockPos pos, EnumFacing direction) {
+    private Vector2f getRotation() {
         if (rotation == null) {
             return new Vector2f(MathHelper.wrapAngleTo180_float(mc.thePlayer.rotationYaw - 135.0F), 82.0F);
         }
 
-        if (!onAir() || pos == null || direction == null) {
+        if (!onAir() || blockPos == null || enumFacing == null) {
             return rotation;
         }
 
-        Vector2f calculated = calculate(pos, direction);
-        float[] yawArray = new float[]{-135F, -90F, -45F, 0F, 45F, 90F, 135F, 180F};
-        float baseYaw = MathHelper.wrapAngleTo180_float(inputYaw - 180.0F);
-
-        for (int i = 1; i < yawArray.length; i++) {
-            float key = yawArray[i];
-            int j = i - 1;
-            while (j >= 0 && Math.abs(MathHelper.wrapAngleTo180_float(baseYaw - yawArray[j])) > Math.abs(MathHelper.wrapAngleTo180_float(baseYaw - key))) {
-                yawArray[j + 1] = yawArray[j];
-                j = j - 1;
-            }
-            yawArray[j + 1] = key;
+        if (!rayCast.is("None") && RayCastUtil.overBlock(RotationManager.getRotation(), enumFacing, blockPos, rayCast.is("Strict"))) {
+            return RotationManager.getRotation();
         }
 
-        float[] pitchArray = {75.0F, 82.0F, 87.0F};
 
-        float[] finalYawArray = new float[yawArray.length + 1];
-        System.arraycopy(yawArray, 0, finalYawArray, 0, yawArray.length);
-        finalYawArray[yawArray.length] = calculated.x;
-
-        for (float yaw : finalYawArray) {
-            if (degrees45.isEnabled() && yaw % 90.0F == 0.0F) {
-                continue;
-            }
-            for (float pitch : pitchArray) {
-                Vector2f candidate = new Vector2f(yaw + random(-0.3F, 0.3F), pitch + random(-0.3F, 0.3F));
-                boolean matches = rayCast.is("Normal")
-                        ? overBlock(candidate, pos, null, false)
-                        : overBlock(candidate, pos, direction, true);
-                if (matches) {
-                    return candidate;
-                }
-            }
-
-            for (int pitch = -90; pitch < 90; pitch++) {
-                Vector2f candidate = new Vector2f(yaw, pitch);
-                boolean matches = rayCast.is("Normal")
-                        ? overBlock(candidate, pos, null, false)
-                        : overBlock(candidate, pos, direction, true);
-                if (matches) {
-                    return candidate;
-                }
-            }
-        }
+        Vector2f calculated = RotationUtil.calculate(getVec3(blockPos, enumFacing));
 
         return calculated;
-    }
-
-    private Vector2f calculate(BlockPos position, EnumFacing facing) {
-        double x = position.getX() + 0.5D;
-        double y = position.getY() + 0.5D;
-        double z = position.getZ() + 0.5D;
-
-        x += (double) facing.getDirectionVec().getX() * 0.5D;
-        y += (double) facing.getDirectionVec().getY() * 0.5D;
-        z += (double) facing.getDirectionVec().getZ() * 0.5D;
-
-        Vec3 eye = mc.thePlayer.getPositionEyes(1.0F);
-        double diffX = x - eye.xCoord;
-        double diffY = y - eye.yCoord;
-        double diffZ = z - eye.zCoord;
-        double distance = Math.hypot(diffX, diffZ);
-        float yaw = (float) (Math.atan2(diffZ, diffX) * (180.0D / Math.PI)) - 90.0F;
-        float pitch = (float) (-(Math.atan2(diffY, distance) * (180.0D / Math.PI)));
-        return new Vector2f(yaw, pitch);
-    }
-
-    private boolean overBlock(Vector2f rotation, BlockPos pos, EnumFacing facing, boolean strict) {
-        Vec3 eye = mc.thePlayer.getPositionEyes(1.0F);
-        Vec3 look = mc.thePlayer.getVectorForRotation(rotation.y, rotation.x);
-        Vec3 end = eye.addVector(look.xCoord * 4.5D, look.yCoord * 4.5D, look.zCoord * 4.5D);
-        MovingObjectPosition result = mc.theWorld.rayTraceBlocks(eye, end, false, true, false);
-
-        if (result == null || result.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) {
-            return false;
-        }
-
-        return result.getBlockPos().equals(pos) && (!strict || result.sideHit == facing);
     }
 
     private boolean isOnBlockEdge(float sensitivity) {
@@ -637,32 +441,42 @@ public class Scaffold extends Module {
         return Math.min(closestX, closestZ) <= sensitivity;
     }
 
-    private static float random(float min, float max) {
-        return min >= max ? min : RANDOM.nextFloat() * (max - min) + min;
-    }
-
-    private static double random(double min, double max) {
-        return min >= max ? min : RANDOM.nextDouble() * (max - min) + min;
-    }
-
     private static Vec3 getVec3(BlockPos pos, EnumFacing face) {
         double x = pos.getX() + 0.5D;
         double y = pos.getY() + 0.5D;
         double z = pos.getZ() + 0.5D;
 
-        if (face != EnumFacing.UP && face != EnumFacing.DOWN) {
-            y += 0.08D;
-        } else {
-            x += random(-0.3D, 0.3D);
-            z += random(-0.3D, 0.3D);
-        }
-
-        if (face == EnumFacing.WEST || face == EnumFacing.EAST) {
-            z += random(-0.3D, 0.3D);
-        }
-
-        if (face == EnumFacing.SOUTH || face == EnumFacing.NORTH) {
-            x += random(-0.3D, 0.3D);
+        switch (face) {
+            case UP:
+                y += 0.5D;
+                x += MathUtil.random(-0.3D, 0.3D);
+                z += MathUtil.random(-0.3D, 0.3D);
+                break;
+            case DOWN:
+                y -= 0.5D;
+                x += MathUtil.random(-0.3D, 0.3D);
+                z += MathUtil.random(-0.3D, 0.3D);
+                break;
+            case NORTH:
+                z -= 0.5D;
+                x += MathUtil.random(-0.3D, 0.3D);
+                y += MathUtil.random(-0.3D, 0.3D);
+                break;
+            case SOUTH:
+                z += 0.5D;
+                x += MathUtil.random(-0.3D, 0.3D);
+                y += MathUtil.random(-0.3D, 0.3D);
+                break;
+            case WEST:
+                x -= 0.5D;
+                y += MathUtil.random(-0.3D, 0.3D);
+                z += MathUtil.random(-0.3D, 0.3D);
+                break;
+            case EAST:
+                x += 0.5D;
+                y += MathUtil.random(-0.3D, 0.3D);
+                z += MathUtil.random(-0.3D, 0.3D);
+                break;
         }
 
         return new Vec3(x, y, z);
@@ -760,7 +574,7 @@ public class Scaffold extends Module {
         for (int i = 0; i < blocks.size(); i++) {
             EspBox box = blocks.get(i);
             float lifeFrac = Math.max(0.0F, Math.min(1.0F, box.life / (float) ESP_LIFE));
-            Color color = espSync.isEnabled() ? themeColor((int) (-i * indexMultiplier.getValue().floatValue())) : base;
+            Color color = espSync.isEnabled() ? ColorUtil.themeColor((int) (-i * indexMultiplier.getValue().floatValue())) : base;
             float r = color.getRed() / 255.0F;
             float g = color.getGreen() / 255.0F;
             float b = color.getBlue() / 255.0F;
@@ -769,11 +583,11 @@ public class Scaffold extends Module {
 
             if (espFill.isEnabled()) {
                 GlStateManager.color(r, g, b, a);
-                drawSolidBox(box.pos, camX, camY, camZ);
+                RenderUtil.drawSolidBox(box.pos, camX, camY, camZ);
             }
             if (espOutline.isEnabled()) {
                 GlStateManager.color(r, g, b, Math.min(1.0F, a * 1.6F));
-                drawOutlinedBox(box.pos, camX, camY, camZ);
+                RenderUtil.drawOutlinedBox(box.pos, camX, camY, camZ);
             }
         }
 
@@ -785,86 +599,6 @@ public class Scaffold extends Module {
         GlStateManager.enableCull();
         GL11.glLineWidth(1.0F);
         GlStateManager.popMatrix();
-    }
-
-    private static Color themeColor(int index) {
-        Pair<Color, Color> colors = HUDMod.getClientColors();
-        if (HUDMod.isRainbowTheme()) {
-            return HUDMod.color1.getRainbow().getColor(index);
-        }
-        return ColorUtil.interpolateColorsBackAndForth(7, index, colors.getFirst(), colors.getSecond(), false);
-    }
-
-    private static void drawSolidBox(BlockPos pos, double camX, double camY, double camZ) {
-        double minX = pos.getX() - camX;
-        double minY = pos.getY() - camY;
-        double minZ = pos.getZ() - camZ;
-        double maxX = minX + 1.0D;
-        double maxY = minY + 1.0D;
-        double maxZ = minZ + 1.0D;
-
-        GL11.glBegin(GL11.GL_QUADS);
-        GL11.glVertex3d(minX, minY, minZ);
-        GL11.glVertex3d(maxX, minY, minZ);
-        GL11.glVertex3d(maxX, minY, maxZ);
-        GL11.glVertex3d(minX, minY, maxZ);
-        GL11.glVertex3d(minX, maxY, minZ);
-        GL11.glVertex3d(minX, maxY, maxZ);
-        GL11.glVertex3d(maxX, maxY, maxZ);
-        GL11.glVertex3d(maxX, maxY, minZ);
-        GL11.glVertex3d(minX, minY, minZ);
-        GL11.glVertex3d(minX, maxY, minZ);
-        GL11.glVertex3d(maxX, maxY, minZ);
-        GL11.glVertex3d(maxX, minY, minZ);
-        GL11.glVertex3d(maxX, minY, minZ);
-        GL11.glVertex3d(maxX, maxY, minZ);
-        GL11.glVertex3d(maxX, maxY, maxZ);
-        GL11.glVertex3d(maxX, minY, maxZ);
-        GL11.glVertex3d(minX, minY, maxZ);
-        GL11.glVertex3d(maxX, minY, maxZ);
-        GL11.glVertex3d(maxX, maxY, maxZ);
-        GL11.glVertex3d(minX, maxY, maxZ);
-        GL11.glVertex3d(minX, minY, minZ);
-        GL11.glVertex3d(minX, minY, maxZ);
-        GL11.glVertex3d(minX, maxY, maxZ);
-        GL11.glVertex3d(minX, maxY, minZ);
-        GL11.glEnd();
-    }
-
-    private static void drawOutlinedBox(BlockPos pos, double camX, double camY, double camZ) {
-        double minX = pos.getX() - camX;
-        double minY = pos.getY() - camY;
-        double minZ = pos.getZ() - camZ;
-        double maxX = minX + 1.0D;
-        double maxY = minY + 1.0D;
-        double maxZ = minZ + 1.0D;
-
-        GL11.glBegin(GL11.GL_LINES);
-        GL11.glVertex3d(minX, minY, minZ);
-        GL11.glVertex3d(maxX, minY, minZ);
-        GL11.glVertex3d(maxX, minY, minZ);
-        GL11.glVertex3d(maxX, minY, maxZ);
-        GL11.glVertex3d(maxX, minY, maxZ);
-        GL11.glVertex3d(minX, minY, maxZ);
-        GL11.glVertex3d(minX, minY, maxZ);
-        GL11.glVertex3d(minX, minY, minZ);
-        GL11.glVertex3d(minX, minY, minZ);
-        GL11.glVertex3d(minX, maxY, minZ);
-        GL11.glVertex3d(maxX, minY, minZ);
-        GL11.glVertex3d(maxX, maxY, minZ);
-        GL11.glVertex3d(maxX, minY, maxZ);
-        GL11.glVertex3d(maxX, maxY, maxZ);
-        GL11.glVertex3d(minX, minY, maxZ);
-        GL11.glVertex3d(minX, maxY, maxZ);
-        GL11.glVertex3d(minX, maxY, minZ);
-        GL11.glVertex3d(maxX, maxY, minZ);
-        GL11.glVertex3d(maxX, maxY, minZ);
-        GL11.glVertex3d(maxX, maxY, maxZ);
-        GL11.glVertex3d(maxX, maxY, maxZ);
-        GL11.glVertex3d(minX, maxY, maxZ);
-        GL11.glVertex3d(minX, maxY, maxZ);
-        GL11.glVertex3d(minX, maxY, minZ);
-        GL11.glEnd();
     }
 
     @Override

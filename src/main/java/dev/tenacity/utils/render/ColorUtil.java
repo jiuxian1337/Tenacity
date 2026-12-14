@@ -1,5 +1,8 @@
 package dev.tenacity.utils.render;
 
+import dev.tenacity.module.impl.render.HUDMod;
+import dev.tenacity.utils.tuples.Pair;
+
 import java.awt.*;
 import java.awt.image.BufferedImage;
 
@@ -7,6 +10,14 @@ import static dev.tenacity.utils.misc.MathUtils.interpolateFloat;
 import static dev.tenacity.utils.misc.MathUtils.interpolateInt;
 
 public class ColorUtil {
+
+    public static Color themeColor(int index) {
+        Pair<Color, Color> colors = HUDMod.getClientColors();
+        if (HUDMod.isRainbowTheme()) {
+            return HUDMod.color1.getRainbow().getColor(index);
+        }
+        return ColorUtil.interpolateColorsBackAndForth(7, index, colors.getFirst(), colors.getSecond(), false);
+    }
 
     public static Color tripleColor(int rgbValue) {
         return tripleColor(rgbValue, 1);

@@ -198,7 +198,7 @@ public final class KillAura extends Module {
                     wasBlocking = false;
 //                    ChatUtil.print(true, "Tick 1 Stopped Blocking");
                 }
-                case 4 -> {
+                case 2 -> {
                     wasBlocking = true;
                 }
             }

@@ -67,7 +67,7 @@ public final class RotationManager implements Utils {
     }
 
     @EventTarget
-    @EventPriority(1000)
+    @EventPriority(0)
     public void onMove(MoveInputEvent event) {
         if (active && correctMovement == MovementFix.NORMAL && rotations != null) {
             final float yaw = rotations.x;

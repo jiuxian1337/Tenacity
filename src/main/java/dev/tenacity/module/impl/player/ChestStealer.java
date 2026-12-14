@@ -75,7 +75,7 @@ public class ChestStealer extends Module {
                             if (pos.getBlock() == Blocks.chest && !openedChests.contains(pos)) {
                                 if (mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem(), pos, EnumFacing.UP, new Vec3(pos))) {
                                     mc.thePlayer.swingItem();
-                                    RotationManager.setRotations(RotationUtil.calculate(new Vector3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)), 10, MovementFix.OFF);
+                                    RotationManager.setRotations(RotationUtil.calculate(new Vector3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)), 10, MovementFix.NORMAL);
                                     openedChests.add(pos);
                                 }
                             }

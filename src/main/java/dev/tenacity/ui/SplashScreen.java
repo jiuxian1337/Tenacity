@@ -179,7 +179,7 @@ public class SplashScreen implements Utils {
 
 
             float textAlpha = progress2Anim.getDirection().forwards() ? progress2Anim.getOutput().floatValue() : 1;
-            tenacityFont18.drawCenteredString("by cedo, senoe, and tear", width / 2f, actualY + 42, ColorUtil.applyOpacity(-1, textAlpha));
+            tenacityFont18.drawCenteredString("by P01_4rU5er", width / 2f, actualY + 42, ColorUtil.applyOpacity(-1, textAlpha));
 
 
             if (progressAnim.finished(Direction.FORWARDS) && progress2Anim.finished(Direction.FORWARDS)) {

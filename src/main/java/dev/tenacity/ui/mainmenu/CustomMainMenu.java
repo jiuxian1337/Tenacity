@@ -53,9 +53,6 @@ public class CustomMainMenu extends GuiScreen {
     public void initGui() {
         if (!firstInit) {
             NetworkingUtils.bypassSSL();
-            if (Util.getOSType() == Util.EnumOS.WINDOWS) {
-                Tenacity.INSTANCE.setDiscordRPC(new DiscordRPC());
-            }
             firstInit = true;
         }
 
@@ -192,7 +189,7 @@ public class CustomMainMenu extends GuiScreen {
 
         tenacityBoldFont80.drawCenteredString("Tenacity", width / 2f, height / 2f - 110, Color.WHITE.getRGB());
         tenacityFont32.drawString(Tenacity.VERSION, width / 2f + tenacityBoldFont80.getStringWidth("Tenacity") / 2f - (tenacityFont32.getStringWidth(Tenacity.VERSION) / 2f), height / 2f - 113, Color.WHITE.getRGB());
-        tenacityFont18.drawCenteredString("by cedo, senoe, and tear", width / 2f, height / 2f - 68, Color.WHITE.getRGB());
+        tenacityFont18.drawCenteredString("by P01_4rU5er", width / 2f, height / 2f - 68, Color.WHITE.getRGB());
 
     }
 

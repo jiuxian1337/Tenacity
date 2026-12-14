@@ -25,7 +25,6 @@ import dev.tenacity.ui.searchbar.SearchBar;
 import dev.tenacity.ui.sidegui.SideGUI;
 import dev.tenacity.utils.Utils;
 import dev.tenacity.utils.client.ReleaseType;
-import dev.tenacity.utils.misc.DiscordRPC;
 import dev.tenacity.utils.objects.DiscordAccount;
 import dev.tenacity.utils.objects.Dragging;
 import dev.tenacity.utils.render.EntityCulling;
@@ -67,7 +66,6 @@ public class Tenacity implements Utils {
     private GuiAltManager altManager;
     private CommandHandler commandHandler;
     private PingerUtils pingerUtils;
-    private DiscordRPC discordRPC;
     public KingGenApi kingGenApi;
     private DiscordAccount discordAccount;
 

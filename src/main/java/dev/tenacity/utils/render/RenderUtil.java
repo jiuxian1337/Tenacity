@@ -10,8 +10,10 @@ import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
+import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
 
@@ -502,6 +504,78 @@ public class RenderUtil implements Utils {
         drawGradientRect(left, top, left + width, bottom, borderStartColor, borderEndColor);
         drawGradientRect(right - width, top, right, bottom, borderStartColor, borderEndColor);
         drawGradientRect(left + width, bottom - width, right - width, bottom, borderStartColor, borderEndColor);
+    }
+
+    public static void drawSolidBox(BlockPos pos, double camX, double camY, double camZ) {
+        double minX = pos.getX() - camX;
+        double minY = pos.getY() - camY;
+        double minZ = pos.getZ() - camZ;
+        double maxX = minX + 1.0D;
+        double maxY = minY + 1.0D;
+        double maxZ = minZ + 1.0D;
+
+        GL11.glBegin(GL11.GL_QUADS);
+        GL11.glVertex3d(minX, minY, minZ);
+        GL11.glVertex3d(maxX, minY, minZ);
+        GL11.glVertex3d(maxX, minY, maxZ);
+        GL11.glVertex3d(minX, minY, maxZ);
+        GL11.glVertex3d(minX, maxY, minZ);
+        GL11.glVertex3d(minX, maxY, maxZ);
+        GL11.glVertex3d(maxX, maxY, maxZ);
+        GL11.glVertex3d(maxX, maxY, minZ);
+        GL11.glVertex3d(minX, minY, minZ);
+        GL11.glVertex3d(minX, maxY, minZ);
+        GL11.glVertex3d(maxX, maxY, minZ);
+        GL11.glVertex3d(maxX, minY, minZ);
+        GL11.glVertex3d(maxX, minY, minZ);
+        GL11.glVertex3d(maxX, maxY, minZ);
+        GL11.glVertex3d(maxX, maxY, maxZ);
+        GL11.glVertex3d(maxX, minY, maxZ);
+        GL11.glVertex3d(minX, minY, maxZ);
+        GL11.glVertex3d(maxX, minY, maxZ);
+        GL11.glVertex3d(maxX, maxY, maxZ);
+        GL11.glVertex3d(minX, maxY, maxZ);
+        GL11.glVertex3d(minX, minY, minZ);
+        GL11.glVertex3d(minX, minY, maxZ);
+        GL11.glVertex3d(minX, maxY, maxZ);
+        GL11.glVertex3d(minX, maxY, minZ);
+        GL11.glEnd();
+    }
+
+    public static void drawOutlinedBox(BlockPos pos, double camX, double camY, double camZ) {
+        double minX = pos.getX() - camX;
+        double minY = pos.getY() - camY;
+        double minZ = pos.getZ() - camZ;
+        double maxX = minX + 1.0D;
+        double maxY = minY + 1.0D;
+        double maxZ = minZ + 1.0D;
+
+        GL11.glBegin(GL11.GL_LINES);
+        GL11.glVertex3d(minX, minY, minZ);
+        GL11.glVertex3d(maxX, minY, minZ);
+        GL11.glVertex3d(maxX, minY, minZ);
+        GL11.glVertex3d(maxX, minY, maxZ);
+        GL11.glVertex3d(maxX, minY, maxZ);
+        GL11.glVertex3d(minX, minY, maxZ);
+        GL11.glVertex3d(minX, minY, maxZ);
+        GL11.glVertex3d(minX, minY, minZ);
+        GL11.glVertex3d(minX, minY, minZ);
+        GL11.glVertex3d(minX, maxY, minZ);
+        GL11.glVertex3d(maxX, minY, minZ);
+        GL11.glVertex3d(maxX, maxY, minZ);
+        GL11.glVertex3d(maxX, minY, maxZ);
+        GL11.glVertex3d(maxX, maxY, maxZ);
+        GL11.glVertex3d(minX, minY, maxZ);
+        GL11.glVertex3d(minX, maxY, maxZ);
+        GL11.glVertex3d(minX, maxY, minZ);
+        GL11.glVertex3d(maxX, maxY, minZ);
+        GL11.glVertex3d(maxX, maxY, minZ);
+        GL11.glVertex3d(maxX, maxY, maxZ);
+        GL11.glVertex3d(maxX, maxY, maxZ);
+        GL11.glVertex3d(minX, maxY, maxZ);
+        GL11.glVertex3d(minX, maxY, maxZ);
+        GL11.glVertex3d(minX, maxY, minZ);
+        GL11.glEnd();
     }
 
 }
