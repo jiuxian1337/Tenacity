@@ -45,7 +45,7 @@ public final class Blink extends Module {
             return;
         }
 
-        if (!(event.getPacket() instanceof C00PacketKeepAlive)) {
+        if (!(event.getPacket() instanceof C00PacketKeepAlive) && PacketUtils.isPacketValid(event.getPacket())) {
             packets.add(event.getPacket());
             event.setCancelled(true);
         }

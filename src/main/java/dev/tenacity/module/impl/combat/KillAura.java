@@ -2,7 +2,9 @@ package dev.tenacity.module.impl.combat;
 
 import dev.tenacity.Tenacity;
 import dev.tenacity.commands.impl.FriendCommand;
+import dev.tenacity.event.impl.network.PacketEvent;
 import dev.tenacity.event.impl.network.PacketSendEvent;
+import dev.tenacity.utils.player.ChatUtil;
 import dev.tenacity.utils.rotation.RotationManager;
 import dev.tenacity.utils.rotation.MovementFix;
 import dev.tenacity.event.api.EventType;
@@ -61,7 +63,6 @@ public final class KillAura extends Module {
     public static final List<EntityLivingBase> targets = new ArrayList<>();
     private final TimerUtil attackTimer = new TimerUtil();
     private final TimerUtil switchTimer = new TimerUtil();
-    public static boolean delay = false;
     final ConcurrentLinkedQueue<Packet<?>> packets = new ConcurrentLinkedQueue<>();
 
     private final MultipleBoolSetting targetsSetting = new MultipleBoolSetting("Targets",
@@ -130,13 +131,12 @@ public final class KillAura extends Module {
         wasBlocking = false;
         packets.forEach(PacketUtils::sendPacketNoEvent);
         packets.clear();
-        delay = false;
         super.onDisable();
     }
 
     @EventTarget
     public void onPreUpdateEvent(PreUpdateEvent event) {
-        this.setSuffix(mode.getMode());
+        this.setSuffix(autoblockMode.getMode());
 
         if (minCPS.getValue() > maxCPS.getValue()) {
             minCPS.setValue(minCPS.getValue() - 1);
@@ -182,23 +182,32 @@ public final class KillAura extends Module {
             target = null;
             switchTimer.reset();
         }
-        if (blocking && autoblockMode.is("Watchdog") && mc.thePlayer.getHeldItem().getItem() instanceof ItemSword) {
-            switch (mc.thePlayer.ticksExisted % 3) {
+        if (blocking && autoblockMode.is("Watchdog") && mc.thePlayer.getHeldItem() != null && mc.thePlayer.getHeldItem().getItem() instanceof ItemSword) {
+            switch (mc.thePlayer.ticksExisted % 5) {
                 case 0 -> {
                     wasBlocking = true;
-                    mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem());
-                    delay = true;
+                    PacketUtils.sendPacket(new C08PacketPlayerBlockPlacement(mc.thePlayer.inventory.getCurrentItem()));
+                    mc.thePlayer.getHeldItem().useItemRightClick(mc.theWorld, mc.thePlayer);
+                    packets.forEach(PacketUtils::sendPacketNoEvent);
+                    packets.clear();
+//                    ChatUtil.print(true, "Tick 0 Blocking");
                 }
                 case 1 -> {
-                    mc.playerController.onStoppedUsingItem(mc.thePlayer);
+                    PacketUtils.sendPacket(new C07PacketPlayerDigging(C07PacketPlayerDigging.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, EnumFacing.DOWN));
+                    mc.thePlayer.stopUsingItem();
                     wasBlocking = false;
+//                    ChatUtil.print(true, "Tick 1 Stopped Blocking");
                 }
-                case 2 -> {
-                    delay = false;
+                case 4 -> {
+                    wasBlocking = true;
                 }
             }
         } else {
-            delay = false;
+            if (wasBlocking) {
+                PacketUtils.sendPacket(new C07PacketPlayerDigging(C07PacketPlayerDigging.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, EnumFacing.DOWN));
+                mc.thePlayer.stopUsingItem();
+                wasBlocking = false;
+            }
         }
     }
 
@@ -209,8 +218,8 @@ public final class KillAura extends Module {
             packets.clear();
             return;
         }
-        if (delay){
-            if (!(event.getPacket() instanceof C00PacketKeepAlive)) {
+        if (blocking && autoblockMode.is("Watchdog") && mc.thePlayer.getHeldItem() != null && mc.thePlayer.getHeldItem().getItem() instanceof ItemSword){
+            if (!(event.getPacket() instanceof C00PacketKeepAlive) && PacketUtils.isPacketValid(event.getPacket())) {
                 packets.add(event.getPacket());
                 event.setCancelled(true);
             }
