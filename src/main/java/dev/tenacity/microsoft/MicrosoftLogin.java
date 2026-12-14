@@ -46,36 +46,11 @@ public class MicrosoftLogin {
         }
     }
 
-    private static final String CLIENT_ID = "ba89e6e0-8490-4a26-8746-f389a0d3ccc7";
-    private static final String CLIENT_SECRET = resolveClientSecret();
+    private static final String CLIENT_ID = "ba89e6e0-8490-4a26-8746-f389a0d3ccc7", CLIENT_SECRET = "hlQ8Q~33jTRilP4yE-UtuOt9wG.ZFLqq6pErIa2B";
     private static final int PORT = 8247;
 
     private static HttpServer server;
     private static Consumer<String> callback;
-
-    private static String resolveClientSecret() {
-        String secret = System.getProperty("tenacity.ms.clientSecret");
-        if (secret == null || secret.trim().isEmpty()) {
-            secret = System.getenv("TENACITY_MS_CLIENT_SECRET");
-        }
-        if (secret == null || secret.trim().isEmpty()) {
-            try {
-                java.io.File file = new java.io.File(net.minecraft.client.Minecraft.getMinecraft().mcDataDir, "Tenacity/ms-secret.txt");
-                if (file.isFile()) {
-                    secret = new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        return secret == null ? "" : secret.trim();
-    }
-
-    private static String requireSecret() {
-        if (CLIENT_SECRET.isEmpty()) {
-            throw new IllegalStateException("Missing Microsoft client secret: set TENACITY_MS_CLIENT_SECRET, -Dtenacity.ms.clientSecret=..., or Tenacity/ms-secret.txt");
-        }
-        return CLIENT_SECRET;
-    }
 
     private static void browse(final String url) {
         String[] browsers = {
@@ -101,7 +76,6 @@ public class MicrosoftLogin {
     }
 
     public static void getRefreshToken(final Consumer<String> callback) {
-        requireSecret();
         MicrosoftLogin.callback = callback;
 
         startServer();
@@ -109,7 +83,6 @@ public class MicrosoftLogin {
     }
 
     public static void getRefreshTokenAndOpenBrowser(final Consumer<String> callback) {
-        requireSecret();
         MicrosoftLogin.callback = callback;
 
         startServer();
@@ -119,7 +92,6 @@ public class MicrosoftLogin {
     private static final Gson gson = new Gson();
 
     public static LoginData login(String refreshToken) {
-        requireSecret();
         // Refresh access token
         final AuthTokenResponse res = gson.fromJson(
                 Browser.postExternal("https://login.live.com/oauth20_token.srf", "client_id=" + CLIENT_ID + "&client_secret=" + CLIENT_SECRET + "&refresh_token=" + refreshToken + "&grant_type=refresh_token&redirect_uri=http://localhost:" + PORT + "&prompt=select_account", false),

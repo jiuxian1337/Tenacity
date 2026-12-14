@@ -33,7 +33,10 @@
   - 例外：版权/许可证头、工具或编译器强制要求的指令（如 `//noinspection`、`// NOPMD`）。
 - 新增资源放 `src/main/resources/assets/minecraft/Tenacity/`（Gradle 默认打包进 classpath，不再需要 `processResources` 手动映射）。
 - 不要提交生成物或本地状态：`build/`、`.gradle/`、`run/`、`logs/`、`saves/`、`Tenacity/`、`ViaMCP/`、本地 `libs/*.jar` 等均已在 `.gitignore` 中。
-- 不提交账号 token、refresh token、日志、crash report 等敏感或运行期文件。
+- Microsoft client_secret 按用户要求**写死**在 `src/main/java/dev/tenacity/microsoft/MicrosoftLogin.java` 的 `CLIENT_SECRET` 常量里；不要改成环境变量/外部文件读取，也不要删除该常量。
+- 该硬编码密钥会触发 GitHub Push Protection：推送时由仓库 owner 在 GitHub Desktop 弹窗里手动 **Bypass**，或在仓库 Settings → Code security 关闭该仓库的 push protection（public 仓库推送后密钥即公开，务必使用可随时轮换的应用注册）。
+- 密钥被吊销或轮换时，在 Azure Portal 重新生成后直接更新 `CLIENT_SECRET` 常量。
+- 其它账号 token、refresh token、API key、日志、crash report 等仍不得提交。
 
 ## 4. 变更与提交
 
