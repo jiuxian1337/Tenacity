@@ -34,8 +34,7 @@ public class PostProcessing extends Module {
             new BooleanSetting("TargetHud", true),
             new BooleanSetting("Spotify", true),
             new BooleanSetting("Notifications", false),
-            new BooleanSetting("Keystrokes", false),
-            new BooleanSetting("AutoTool", true));
+            new BooleanSetting("Keystrokes", false));
     private final NumberSetting shadowRadius = new NumberSetting("Bloom Iterations", 3, 8, 1, 1);
     private final NumberSetting shadowOffset = new NumberSetting("Bloom Offset", 1, 10, 1, 1);
 

@@ -124,7 +124,7 @@ public class Module implements Utils {
     }
 
     public boolean hasMode() {
-        return suffix != null;
+        return getSuffix() != null;
     }
 
 

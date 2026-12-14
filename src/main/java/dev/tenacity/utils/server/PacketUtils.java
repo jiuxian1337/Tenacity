@@ -1,5 +1,7 @@
 package dev.tenacity.utils.server;
 
+import dev.tenacity.Tenacity;
+import dev.tenacity.event.impl.network.PacketReceiveEvent;
 import dev.tenacity.utils.Utils;
 import net.minecraft.network.Packet;
 import net.minecraft.network.handshake.client.C00Handshake;
@@ -21,6 +23,32 @@ public class PacketUtils implements Utils {
 
     public static void sendPacket(Packet packet) {
         sendPacket(packet, false);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void receivePacket(Packet<?> packet, boolean fireEvent) {
+        if (packet == null || mc.getNetHandler() == null) {
+            return;
+        }
+        if (fireEvent) {
+            PacketReceiveEvent event = new PacketReceiveEvent(packet);
+            Tenacity.INSTANCE.getEventManager().call(event);
+            if (event.isCancelled()) {
+                return;
+            }
+        }
+        try {
+            ((Packet) packet).processPacket(mc.getNetHandler());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void receivePacket(Packet<?> packet) {
+        receivePacket(packet, true);
+    }
+
+    public static void receivePacketNoEvent(Packet<?> packet) {
+        receivePacket(packet, false);
     }
 
     public static boolean isPacketValid(final Packet packet) {

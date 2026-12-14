@@ -127,6 +127,10 @@ public class RenderItem implements IResourceManagerReloadListener {
     }
 
     public void renderItem(ItemStack stack, IBakedModel model) {
+        this.renderItem(stack, model, -1);
+    }
+
+    public void renderItem(ItemStack stack, IBakedModel model, int color) {
         if (stack != null) {
             GlStateManager.pushMatrix();
             GlStateManager.scale(0.5F, 0.5F, 0.5F);
@@ -145,7 +149,7 @@ public class RenderItem implements IResourceManagerReloadListener {
                 }
 
                 this.renderModelHasEmissive = false;
-                this.renderModel(model, stack);
+                this.renderModel(model, color, stack);
 
                 if (this.renderModelHasEmissive) {
                     float f = OpenGlHelper.lastBrightnessX;
@@ -244,13 +248,14 @@ public class RenderItem implements IResourceManagerReloadListener {
 
     private void renderQuads(WorldRenderer renderer, List<BakedQuad> quads, int color, ItemStack stack) {
         boolean flag = color == -1 && stack != null;
+        boolean tinted = color != -1 && stack != null;
         int i = 0;
 
         for (int j = quads.size(); i < j; ++i) {
             BakedQuad bakedquad = quads.get(i);
             int k = color;
 
-            if (flag && bakedquad.hasTintIndex()) {
+            if ((flag || tinted) && bakedquad.hasTintIndex()) {
                 k = stack.getItem().getColorFromItemStack(stack, bakedquad.getTintIndex());
 
                 if (Config.isCustomColors()) {
@@ -262,6 +267,10 @@ public class RenderItem implements IResourceManagerReloadListener {
                 }
 
                 k = k | -16777216;
+
+                if (tinted) {
+                    k = (k & 0x00FFFFFF) | (color & 0xFF000000);
+                }
             }
 
             this.renderQuad(renderer, bakedquad, k);
@@ -387,6 +396,10 @@ public class RenderItem implements IResourceManagerReloadListener {
     }
 
     public void renderItemIntoGUI(ItemStack stack, int x, int y) {
+        this.renderItemIntoGUI(stack, -1, x, y);
+    }
+
+    public void renderItemIntoGUI(ItemStack stack, int color, int x, int y) {
         this.renderItemGui = true;
         IBakedModel ibakedmodel = this.itemModelMesher.getItemModel(stack);
         GlStateManager.pushMatrix();
@@ -394,7 +407,7 @@ public class RenderItem implements IResourceManagerReloadListener {
         this.textureManager.getTexture(TextureMap.locationBlocksTexture).setBlurMipmap(false, false);
         GlStateManager.enableRescaleNormal();
         GlStateManager.enableAlpha();
-        GlStateManager.alphaFunc(516, 0.1F);
+        GlStateManager.alphaFunc(516, color == -1 ? 0.1F : 0.0F);
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(770, 771);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -402,7 +415,7 @@ public class RenderItem implements IResourceManagerReloadListener {
 
         ibakedmodel.getItemCameraTransforms().applyTransform(ItemCameraTransforms.TransformType.GUI);
 
-        this.renderItem(stack, ibakedmodel);
+        this.renderItem(stack, ibakedmodel, color);
         GlStateManager.disableAlpha();
         GlStateManager.disableRescaleNormal();
         GlStateManager.disableLighting();
@@ -431,11 +444,15 @@ public class RenderItem implements IResourceManagerReloadListener {
     }
 
     public void renderItemAndEffectIntoGUI(final ItemStack stack, int xPosition, int yPosition) {
+        this.renderItemAndEffectIntoGUI(stack, -1, xPosition, yPosition);
+    }
+
+    public void renderItemAndEffectIntoGUI(final ItemStack stack, int color, int xPosition, int yPosition) {
         if (stack != null && stack.getItem() != null) {
             this.zLevel += 50.0F;
 
             try {
-                this.renderItemIntoGUI(stack, xPosition, yPosition);
+                this.renderItemIntoGUI(stack, color, xPosition, yPosition);
             } catch (Throwable throwable) {
                 CrashReport crashreport = CrashReport.makeCrashReport(throwable, "Rendering item");
                 CrashReportCategory crashreportcategory = crashreport.makeCategory("Item being rendered");

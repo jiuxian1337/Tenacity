@@ -6,17 +6,17 @@ import dev.tenacity.event.impl.player.PreUpdateEvent;
 import dev.tenacity.event.impl.player.SyncCurrentItemEvent;
 import dev.tenacity.event.impl.render.Render2DEvent;
 import dev.tenacity.event.impl.render.ShaderEvent;
-import dev.tenacity.module.impl.render.HUDMod;
+import dev.tenacity.module.impl.render.ScoreboardMod;
 import dev.tenacity.utils.Utils;
 import dev.tenacity.utils.animations.Direction;
-import dev.tenacity.utils.animations.impl.DecelerateAnimation;
+import dev.tenacity.utils.animations.impl.EaseOutExpoAnimation;
+import dev.tenacity.utils.font.AbstractFontRenderer;
 import dev.tenacity.utils.render.ColorUtil;
-import dev.tenacity.utils.render.RoundedUtil;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.entity.player.InventoryPlayer;
-import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
@@ -25,10 +25,12 @@ import java.awt.*;
 
 public final class Slot implements Utils {
 
-    private static final DecelerateAnimation animation = new DecelerateAnimation(900, 1);
-    private static final int EDGE_OFFSET = 3;
-    private static final float ITEM_BOX_HEIGHT = 22;
-    private static final float ITEM_BOX_RADIUS = 4;
+    private static final EaseOutExpoAnimation animation = new EaseOutExpoAnimation(900, 1);
+    private static final int HORIZONTAL_PADDING = 2;
+    private static final float ITEM_ICON_SIZE = 16;
+    private static final String AMOUNT_LABEL = "Amount: ";
+    private static final Color SCOREBOARD_BACKGROUND = ColorUtil.applyOpacity(Color.BLACK, 75 / 255f);
+    private static final Color SCOREBOARD_NUMBER_COLOR = new Color(255, 85, 85);
     private static boolean render = true;
     public static boolean finished = true;
 
@@ -89,24 +91,18 @@ public final class Slot implements Utils {
         }
 
         final ScaledResolution sr = new ScaledResolution(mc);
+        final AbstractFontRenderer font = getHudFont();
         final float scaleVal = (float) animation.getOutput().doubleValue();
-        final float opacity = getOpacity();
-        final float itemBoxWidth = getItemBoxWidth(itemStack);
-        final float x = sr.getScaledWidth() / 2f - itemBoxWidth / 2f;
+        final float panelWidth = getPanelWidth(font, itemStack);
+        final float panelHeight = getPanelHeight(font);
+        final float x = sr.getScaledWidth() / 2f - panelWidth / 2f;
         final float y = sr.getScaledHeight() - 90;
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate((x + itemBoxWidth * 0.5f) * (1 - scaleVal), (y + ITEM_BOX_HEIGHT * 0.5f) * (1 - scaleVal), 0);
+        GlStateManager.translate((x + panelWidth * 0.5f) * (1 - scaleVal), (y + panelHeight * 0.5f) * (1 - scaleVal), 0);
         GlStateManager.scale(scaleVal, scaleVal, scaleVal);
 
-        if (event.isBloom()) {
-            if (event.getBloomOptions().getSetting("AutoTool").isEnabled()) {
-                RoundedUtil.drawRound(x - 0.5f, y - 0.5f, itemBoxWidth + 1, ITEM_BOX_HEIGHT + 1, ITEM_BOX_RADIUS + 0.5f,
-                        ColorUtil.applyOpacity(HUDMod.getClientColors().getFirst(), 0.5f * opacity));
-            }
-        } else {
-            RoundedUtil.drawRound(x, y, itemBoxWidth, ITEM_BOX_HEIGHT, ITEM_BOX_RADIUS, Color.BLACK);
-        }
+        Gui.drawRect(x, y, x + panelWidth, y + panelHeight, Color.BLACK.getRGB());
 
         GlStateManager.popMatrix();
     }
@@ -123,56 +119,70 @@ public final class Slot implements Utils {
 
         animation.setDirection(enabled ? Direction.FORWARDS : Direction.BACKWARDS);
 
-        if (enabled) {
-            final ScaledResolution sr = new ScaledResolution(mc);
-            final float scaleVal = (float) animation.getOutput().doubleValue();
-            final float opacity = getOpacity();
-            final float itemBoxWidth = getItemBoxWidth(itemStack);
-            final float x = sr.getScaledWidth() / 2f - itemBoxWidth / 2f;
-            final float y = sr.getScaledHeight() - 90;
-            final float amountWidth = tenacityFont16.getStringWidth("Amount:") + 2;
-            final float fontY = y + ITEM_BOX_HEIGHT / 2f - tenacityFont16.getHeight() / 2f + 3;
-            final Color firstColor = HUDMod.getClientColors().getFirst();
-            final Item item = itemStack.getItem();
-
-            GlStateManager.pushMatrix();
-            GlStateManager.translate((x + itemBoxWidth * 0.5f) * (1 - scaleVal), (y + ITEM_BOX_HEIGHT * 0.5f) * (1 - scaleVal), 0);
-            GlStateManager.scale(scaleVal, scaleVal, scaleVal);
-
-            RoundedUtil.drawRound(x - 0.5f, y - 0.5f, itemBoxWidth + 1, ITEM_BOX_HEIGHT + 1, ITEM_BOX_RADIUS + 0.5f,
-                    ColorUtil.applyOpacity(Color.BLACK, 0.35f * opacity));
-            RoundedUtil.drawRound(x, y, itemBoxWidth, ITEM_BOX_HEIGHT, ITEM_BOX_RADIUS,
-                    ColorUtil.tripleColor(20, 0.45f * opacity));
-
-            if (item instanceof ItemBlock) {
-                tenacityFont16.drawStringWithShadow("Amount:", x + EDGE_OFFSET * 2 + 16, fontY,
-                        ColorUtil.applyOpacity(Color.WHITE, opacity).getRGB());
-                tenacityFont16.drawStringWithShadow(String.valueOf(itemStack.stackSize), x + EDGE_OFFSET * 2 + 16 + amountWidth, fontY,
-                        ColorUtil.applyOpacity(firstColor, opacity).getRGB());
+        if (!enabled) {
+            if (animation.isDone()) {
+                finished = true;
             }
-
-            RenderHelper.enableGUIStandardItemLighting();
-            mc.getRenderItem().renderItemAndEffectIntoGUI(itemStack, (int) (x + EDGE_OFFSET), (int) (y + EDGE_OFFSET));
-            RenderHelper.disableStandardItemLighting();
-
-            GlStateManager.popMatrix();
-        } else if (animation.isDone()) {
-            finished = true;
+            return;
         }
+
+        final ScaledResolution sr = new ScaledResolution(mc);
+        final AbstractFontRenderer font = getHudFont();
+        final float scaleVal = (float) animation.getOutput().doubleValue();
+        final float opacity = getOpacity();
+        final float panelWidth = getPanelWidth(font, itemStack);
+        final float panelHeight = getPanelHeight(font);
+        final float x = sr.getScaledWidth() / 2f - panelWidth / 2f;
+        final float y = sr.getScaledHeight() - 90;
+        final float iconX = x + HORIZONTAL_PADDING;
+        final float iconY = y + (panelHeight - ITEM_ICON_SIZE) / 2f;
+        final float fontY = y + (panelHeight - font.getHeight()) / 2f;
+        final boolean shadow = ScoreboardMod.textShadow.isEnabled();
+
+        GlStateManager.pushMatrix();
+        GlStateManager.translate((x + panelWidth * 0.5f) * (1 - scaleVal), (y + panelHeight * 0.5f) * (1 - scaleVal), 0);
+        GlStateManager.scale(scaleVal, scaleVal, scaleVal);
+
+        Gui.drawRect(x, y, x + panelWidth, y + panelHeight, ColorUtil.applyOpacity(SCOREBOARD_BACKGROUND, opacity).getRGB());
+
+        if (itemStack.getItem() instanceof ItemBlock) {
+            final float labelX = x + HORIZONTAL_PADDING + ITEM_ICON_SIZE + 2;
+            final String countText = String.valueOf(itemStack.stackSize);
+            final int labelColor = ColorUtil.applyOpacity(Color.WHITE, opacity).getRGB();
+            final Color numberColor = ScoreboardMod.redNumbers.isEnabled() ? SCOREBOARD_NUMBER_COLOR : Color.WHITE;
+
+            font.drawString(AMOUNT_LABEL, labelX, fontY, labelColor, shadow);
+            font.drawString(countText, labelX + font.getStringWidth(AMOUNT_LABEL), fontY,
+                    ColorUtil.applyOpacity(numberColor, opacity).getRGB(), shadow);
+        }
+
+        RenderHelper.enableGUIStandardItemLighting();
+        mc.getRenderItem().renderItemAndEffectIntoGUI(itemStack, ColorUtil.applyOpacity(Color.WHITE, opacity).getRGB(), (int) iconX, (int) iconY);
+        RenderHelper.disableStandardItemLighting();
+
+        GlStateManager.popMatrix();
+    }
+
+    private static AbstractFontRenderer getHudFont() {
+        return mc.ingameGUI.getScoreboardFontRenderer();
+    }
+
+    private static float getPanelHeight(AbstractFontRenderer font) {
+        return Math.max(font.getHeight(), ITEM_ICON_SIZE);
+    }
+
+    private static float getPanelWidth(AbstractFontRenderer font, ItemStack itemStack) {
+        float width = HORIZONTAL_PADDING * 2 + ITEM_ICON_SIZE;
+
+        if (itemStack != null && itemStack.getItem() instanceof ItemBlock) {
+            width += 2 + font.getStringWidth(AMOUNT_LABEL) + font.getStringWidth(String.valueOf(itemStack.stackSize));
+        }
+
+        return width;
     }
 
     private static float getOpacity() {
         return Math.min(1, Math.max(0, (float) (1 - 10 * Math.abs(1 - animation.getOutput().doubleValue()))));
-    }
-
-    private static float getItemBoxWidth(ItemStack itemStack) {
-        float width = 16 + EDGE_OFFSET * 2;
-
-        if (itemStack != null && itemStack.getItem() instanceof ItemBlock) {
-            width += tenacityFont16.getStringWidth("Amount:") + 2 + tenacityFont16.getStringWidth(String.valueOf(itemStack.stackSize)) + 2 + EDGE_OFFSET;
-        }
-
-        return width;
     }
 
     private static ItemStack getRenderedItem() {

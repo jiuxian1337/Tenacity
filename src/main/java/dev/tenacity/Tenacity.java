@@ -114,6 +114,7 @@ public class Tenacity implements Utils {
 
         // Movement
         modules.put(Sprint.class, new Sprint());
+        modules.put(NoJumpDelay.class, new NoJumpDelay());
         modules.put(Scaffold.class, new Scaffold());
         modules.put(Speed.class, new Speed());
         modules.put(Flight.class, new Flight());

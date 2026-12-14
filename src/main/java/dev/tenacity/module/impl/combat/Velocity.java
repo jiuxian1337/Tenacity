@@ -1,146 +1,147 @@
 package dev.tenacity.module.impl.combat;
 
+import dev.tenacity.event.api.annotations.EventPriority;
 import dev.tenacity.event.api.annotations.EventTarget;
-import dev.tenacity.event.impl.game.WorldEvent;
 import dev.tenacity.event.impl.network.PacketReceiveEvent;
-import dev.tenacity.event.impl.network.PacketSendEvent;
+import dev.tenacity.event.impl.player.MoveInputEvent;
+import dev.tenacity.event.impl.player.PreUpdateEvent;
 import dev.tenacity.module.Category;
 import dev.tenacity.module.Module;
 import dev.tenacity.module.settings.Setting;
-import dev.tenacity.module.settings.impl.BooleanSetting;
 import dev.tenacity.module.settings.impl.ModeSetting;
 import dev.tenacity.module.settings.impl.NumberSetting;
-import dev.tenacity.ui.notifications.NotificationManager;
-import dev.tenacity.ui.notifications.NotificationType;
-import dev.tenacity.utils.misc.MathUtils;
-import dev.tenacity.utils.player.MovementUtils;
+import dev.tenacity.utils.rotation.MovementFix;
+import dev.tenacity.utils.rotation.RotationManager;
+import dev.tenacity.utils.server.PacketUtils;
+import dev.tenacity.utils.vector.Vector2f;
 import net.minecraft.network.Packet;
-import net.minecraft.network.play.client.C0FPacketConfirmTransaction;
+import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.network.play.server.S12PacketEntityVelocity;
-import net.minecraft.network.play.server.S19PacketEntityStatus;
-import net.minecraft.network.play.server.S27PacketExplosion;
+import net.minecraft.util.MathHelper;
+
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 public class Velocity extends Module {
 
-    private final ModeSetting mode = new ModeSetting("Mode", "Packet", "Packet", "Matrix", "Tick", "Stack", "C0F Cancel");
+    private final ModeSetting mode = new ModeSetting("Mode", "WatchDog", "WatchDog", "Normal", "Cancel", "Jump Reset");
     private final NumberSetting horizontal = new NumberSetting("Horizontal", 0, 100, 0, 1);
     private final NumberSetting vertical = new NumberSetting("Vertical", 0, 100, 0, 1);
-    private final NumberSetting chance = new NumberSetting("Chance", 100, 100, 0, 1);
-    private final BooleanSetting onlyWhileMoving = new BooleanSetting("Only while moving", false);
-    private final BooleanSetting staffCheck = new BooleanSetting("Staff check", false);
 
-    private long lastDamageTimestamp, lastAlertTimestamp;
-    private boolean cancel;
-    private int stack;
+    private final ConcurrentLinkedQueue<Packet<?>> packets = new ConcurrentLinkedQueue<>();
+    private long lag;
+    private boolean delay;
+    private int jump;
+    private float yaw;
 
     public Velocity() {
         super("Velocity", Category.COMBAT, "Reduces your knockback");
-        Setting.addParent(mode, m -> m.is("Packet"), horizontal, vertical, staffCheck);
-        this.addSettings(mode, horizontal, vertical, chance, onlyWhileMoving, staffCheck);
+        Setting.addParent(mode, m -> m.is("Normal"), horizontal, vertical);
+        this.addSettings(mode, horizontal, vertical);
+    }
+
+    @Override
+    public String getSuffix() {
+        return mode.getMode();
+    }
+
+    private static float yawFromMotion(int motionX, int motionZ) {
+        float yaw = (float) (Math.toDegrees(Math.atan2(motionZ, motionX)) + 90.0);
+        return MathHelper.wrapAngleTo180_float(yaw);
     }
 
     @EventTarget
-    public void onPacketSendEvent(PacketSendEvent event) {
-        if (mode.is("C0F Cancel")) {
-            if (event.getPacket() instanceof C0FPacketConfirmTransaction && mc.thePlayer.hurtTime > 0) {
-                event.setCancelled(true);
-            }
-        }
-    }
-
-    @EventTarget
-    public void onPacketReceiveEvent(PacketReceiveEvent e) {
-        this.setSuffix(mode.getMode());
-        if ((onlyWhileMoving.isEnabled() && !MovementUtils.isMoving()) || (chance.getValue() != 100 && MathUtils.getRandomInRange(0, 100) > chance.getValue()))
+    @EventPriority(5)
+    public void onPacketReceiveEvent(PacketReceiveEvent event) {
+        if (mc.thePlayer == null || mc.thePlayer.isDead || mc.isSingleplayer() || mc.thePlayer.ticksExisted < 50) {
+            reset();
             return;
-        Packet<?> packet = e.getPacket();
-        switch (mode.getMode()) {
-            case "Packet":
-                if (packet instanceof S12PacketEntityVelocity) {
-                    S12PacketEntityVelocity s12 = (S12PacketEntityVelocity) e.getPacket();
-                    if (mc.thePlayer != null && s12.getEntityID() == mc.thePlayer.getEntityId()) {
-                        if (cancel(e)) return;
-                        s12.motionX *= horizontal.getValue() / 100.0;
-                        s12.motionZ *= horizontal.getValue() / 100.0;
-                        s12.motionY *= vertical.getValue() / 100.0;
-                    }
-                } else if (packet instanceof S27PacketExplosion) {
-                    if (cancel(e)) return;
-                    S27PacketExplosion s27 = (S27PacketExplosion) e.getPacket();
-                    s27.motionX *= horizontal.getValue() / 100.0;
-                    s27.motionZ *= horizontal.getValue() / 100.0;
-                    s27.motionY *= vertical.getValue() / 100.0;
-                } else if (e.getPacket() instanceof S19PacketEntityStatus) {
-                    S19PacketEntityStatus s19 = (S19PacketEntityStatus) e.getPacket();
-                    if (mc.thePlayer != null && s19.getEntityId() == mc.thePlayer.getEntityId() && s19.getOpCode() == 2) {
-                        lastDamageTimestamp = System.currentTimeMillis();
-                    }
-                }
-                break;
-            case "C0F Cancel":
-                if (packet instanceof S12PacketEntityVelocity) {
-                    S12PacketEntityVelocity s12 = (S12PacketEntityVelocity) e.getPacket();
-                    if (mc.thePlayer != null && s12.getEntityID() == mc.thePlayer.getEntityId()) {
-                        e.setCancelled(true);
-                    }
-                }
-                if (packet instanceof S27PacketExplosion) {
-                    e.setCancelled(true);
-                }
-                break;
-            case "Stack":
-                if (packet instanceof S12PacketEntityVelocity) {
-                    S12PacketEntityVelocity s12 = (S12PacketEntityVelocity) packet;
-                    cancel = !cancel;
-                    if (cancel) {
-                        e.setCancelled(true);
-                    }
-                }
-                if (packet instanceof S27PacketExplosion) {
-                    e.setCancelled(true);
-                }
-                break;
-            case "Matrix":
-                if (packet instanceof S12PacketEntityVelocity) {
-                    S12PacketEntityVelocity s12 = (S12PacketEntityVelocity) e.getPacket();
-                    if (mc.thePlayer != null && s12.getEntityID() == mc.thePlayer.getEntityId()) {
-                        s12.motionX *= 5 / 100.0;
-                        s12.motionZ *= 5 / 100.0;
-                        s12.motionY *= 100 / 100.0;
-                    }
-                }
-                break;
-            case "Tick":
-                if (packet instanceof S12PacketEntityVelocity) {
-                    S12PacketEntityVelocity s12 = (S12PacketEntityVelocity) e.getPacket();
-                    if (mc.thePlayer != null && s12.getEntityID() == mc.thePlayer.getEntityId() && mc.thePlayer.ticksExisted % 3 == 0) {
-                        s12.motionX *= 5 / 100.0;
-                        s12.motionZ *= 5 / 100.0;
-                        s12.motionY *= 100 / 100.0;
-                    }
-                }
-                break;
+        }
+        if (!mode.is("WatchDog") && delay) {
+            delay = false;
+            jump = 0;
+            flush();
+        }
+        Packet<?> packet = event.getPacket();
+        if (packet instanceof S08PacketPlayerPosLook) {
+            lag = System.currentTimeMillis();
+        }
+        if (mode.is("WatchDog")) {
+            handleWatchDog(packet, event);
+            return;
+        }
+        if (!(packet instanceof S12PacketEntityVelocity s12) || s12.entityID != mc.thePlayer.getEntityId()) {
+            return;
+        }
+        if (mode.is("Cancel")) {
+            event.setCancelled(true);
+        } else if (mode.is("Normal")) {
+            if (horizontal.getValue() == 0 && vertical.getValue() == 0) {
+                event.setCancelled(true);
+            } else {
+                s12.motionX = (int) (s12.motionX * horizontal.getValue() / 100.0);
+                s12.motionZ = (int) (s12.motionZ * horizontal.getValue() / 100.0);
+                s12.motionY = (int) (s12.motionY * vertical.getValue() / 100.0);
+            }
+        } else if (mode.is("Jump Reset")) {
+            yaw = yawFromMotion(s12.motionX, s12.motionZ);
+            jump = 3;
+        }
+    }
+
+    private void handleWatchDog(Packet<?> packet, PacketReceiveEvent event) {
+        if (!delay) {
+            if (packet instanceof S12PacketEntityVelocity s12 && s12.entityID == mc.thePlayer.getEntityId() && s12.getMotionY() > 0 && System.currentTimeMillis() - lag >= 200) {
+                delay = true;
+                yaw = yawFromMotion(s12.motionX, s12.motionZ);
+                event.setCancelled(true);
+                packets.add(packet);
+            }
+            return;
+        }
+        event.setCancelled(true);
+        packets.add(packet);
+        if (mc.thePlayer.onGround || System.currentTimeMillis() - lag < 200) {
+            jump = 3;
+            delay = false;
+            flush();
         }
     }
 
     @EventTarget
-    public void onWorldEvent(WorldEvent event) {
-        stack = 0;
+    @EventPriority(20)
+    public void onPreUpdate(PreUpdateEvent event) {
+        if (jump > 0) {
+            RotationManager.setRotations(new Vector2f(yaw, RotationManager.getRotation().y), 10, MovementFix.NORMAL);
+        }
     }
 
-    private boolean cancel(PacketReceiveEvent e) {
-        if (staffCheck.isEnabled() && System.currentTimeMillis() - lastDamageTimestamp > 500) {
-            if (System.currentTimeMillis() - lastAlertTimestamp > 250) {
-                NotificationManager.post(NotificationType.WARNING, "Velocity", "Suspicious knockback detected!", 2);
-                lastAlertTimestamp = System.currentTimeMillis();
-            }
-            return true;
+    @EventTarget
+    @EventPriority(20)
+    public void onMoveInput(MoveInputEvent event) {
+        if (jump > 0) {
+            jump--;
+            event.setForward(1);
+            event.setStrafe(0);
+            event.setJump(true);
         }
-        if (horizontal.getValue() == 0 && vertical.getValue() == 0) {
-            e.setCancelled(true);
-            return true;
-        }
-        return false;
     }
 
+    private void flush() {
+        packets.forEach(PacketUtils::receivePacketNoEvent);
+        packets.clear();
+    }
+
+    private void reset() {
+        lag = 0;
+        delay = false;
+        jump = 0;
+        packets.clear();
+    }
+
+    @Override
+    public void onDisable() {
+        flush();
+        reset();
+        super.onDisable();
+    }
 }

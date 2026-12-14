@@ -2,7 +2,9 @@ package dev.tenacity.module.impl.combat;
 
 import dev.tenacity.Tenacity;
 import dev.tenacity.commands.impl.FriendCommand;
+import dev.tenacity.event.api.annotations.EventPriority;
 import dev.tenacity.event.impl.network.PacketEvent;
+import dev.tenacity.event.impl.network.PacketReceiveEvent;
 import dev.tenacity.event.impl.network.PacketSendEvent;
 import dev.tenacity.utils.player.ChatUtil;
 import dev.tenacity.utils.rotation.RotationManager;
@@ -29,6 +31,7 @@ import dev.tenacity.utils.player.MoveUtil;
 import dev.tenacity.utils.rotation.RotationUtil;
 import dev.tenacity.utils.render.RenderUtil;
 import dev.tenacity.utils.server.PacketUtils;
+import dev.tenacity.utils.server.PingerUtils;
 import dev.tenacity.utils.time.TimerUtil;
 import dev.tenacity.utils.vector.Vector2f;
 import dev.tenacity.utils.vector.Vector3d;
@@ -43,6 +46,7 @@ import net.minecraft.network.Packet;
 import net.minecraft.network.play.client.C00PacketKeepAlive;
 import net.minecraft.network.play.client.C07PacketPlayerDigging;
 import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
+import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MovingObjectPosition;
@@ -63,7 +67,8 @@ public final class KillAura extends Module {
     public static final List<EntityLivingBase> targets = new ArrayList<>();
     private final TimerUtil attackTimer = new TimerUtil();
     private final TimerUtil switchTimer = new TimerUtil();
-    final ConcurrentLinkedQueue<Packet<?>> packets = new ConcurrentLinkedQueue<>();
+    private long lag;
+    private final ConcurrentLinkedQueue<Packet<?>> packets = new ConcurrentLinkedQueue<>();
 
     private final MultipleBoolSetting targetsSetting = new MultipleBoolSetting("Targets",
             new BooleanSetting("Players", true),
@@ -76,6 +81,7 @@ public final class KillAura extends Module {
     private final NumberSetting switchDelay = new NumberSetting("Switch Delay", 50, 500, 1, 1);
     private final NumberSetting maxTargetAmount = new NumberSetting("Max Target Amount", 3, 50, 2, 1);
 
+    private final BooleanSetting hitSel = new BooleanSetting("Hit Select", true);
     private final NumberSetting minCPS = new NumberSetting("Min CPS", 10, 20, 1, 1);
     private final NumberSetting maxCPS = new NumberSetting("Max CPS", 10, 20, 1, 1);
     private final NumberSetting aimRange = new NumberSetting("Aim Range", 4, 6, 3, 0.1);
@@ -84,6 +90,7 @@ public final class KillAura extends Module {
     private final BooleanSetting autoblock = new BooleanSetting("Autoblock", false);
 
     private final ModeSetting autoblockMode = new ModeSetting("Autoblock Mode", "Watchdog", "Fake", "Watchdog");
+    private final NumberSetting watchdogABTicks = new NumberSetting("WatchDog AB Ticks", 3, 10, 2, 1);
 
     private final BooleanSetting rotations = new BooleanSetting("Rotations", true);
     private final ModeSetting rotationMode = new ModeSetting("Rotation Mode", "Legit/Normal", "Legit/Normal", "NCP", "Snap");
@@ -109,14 +116,20 @@ public final class KillAura extends Module {
     public KillAura() {
         super("KillAura", Category.COMBAT, "Automatically attacks players");
         autoblockMode.addParent(autoblock, a -> autoblock.isEnabled());
+        watchdogABTicks.addParent(autoblockMode, m -> m.is("Watchdog"));
         rotationMode.addParent(rotations, r -> rotations.isEnabled());
         rotationSpeed.addParent(rotations, r -> rotations.isEnabled());
         movementCorrection.addParent(rotations, r -> rotations.isEnabled());
         switchDelay.addParent(mode, m -> mode.is("Switch"));
         maxTargetAmount.addParent(mode, m -> mode.is("Multi"));
         customColor.addParent(auraESP, r -> r.isEnabled("Custom Color"));
-        this.addSettings(targetsSetting, mode, maxTargetAmount, switchDelay, minCPS, maxCPS, aimRange, reach, autoblock, autoblockMode,
+        this.addSettings(targetsSetting, mode, maxTargetAmount, switchDelay, minCPS, maxCPS, aimRange, reach, autoblock, autoblockMode, watchdogABTicks,
                 rotations, rotationMode, rotationSpeed, movementCorrection, sortMode, addons, auraESP, customColor);
+    }
+
+    @Override
+    public String getSuffix() {
+        return autoblockMode.getMode();
     }
 
     @Override
@@ -135,8 +148,24 @@ public final class KillAura extends Module {
     }
 
     @EventTarget
+    public void onPacketReceiveEvent(PacketReceiveEvent event) {
+
+        Packet<?> packet = event.getPacket();
+        if (packet instanceof S08PacketPlayerPosLook) {
+            lag = System.currentTimeMillis();
+        }
+    }
+
+    @EventTarget
     public void onPreUpdateEvent(PreUpdateEvent event) {
-        this.setSuffix(autoblockMode.getMode());
+        if (System.currentTimeMillis() - lag <= 200) {
+            PacketUtils.sendPacket(new C07PacketPlayerDigging(C07PacketPlayerDigging.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, EnumFacing.DOWN));
+            mc.thePlayer.stopUsingItem();
+            wasBlocking = false;
+            packets.forEach(PacketUtils::sendPacketNoEvent);
+            packets.clear();
+            return;
+        }
 
         if (minCPS.getValue() > maxCPS.getValue()) {
             minCPS.setValue(minCPS.getValue() - 1);
@@ -153,26 +182,28 @@ public final class KillAura extends Module {
             }
 
             if (target != null) {
-                if (!addons.getSetting("Ray Cast").isEnabled() || (isMouseOverTarget() && !wasBlocking)) {
-                    if (attackTimer.hasTimeElapsed(cps, true)) {
-                        final int maxValue = (int) ((minCPS.getMaxValue() - maxCPS.getValue()) * 20);
-                        final int minValue = (int) ((minCPS.getMaxValue() - minCPS.getValue()) * 20);
-                        cps = MathUtils.getRandomInRange(minValue, maxValue);
-                        if (mode.is("Multi")) {
-                            for (EntityLivingBase entityLivingBase : targets) {
-                                AttackEvent attackEvent = new AttackEvent(entityLivingBase);
+                if (!hitSel.isEnabled() || !(target instanceof EntityPlayer) || target.hurtTime <= (3 + (Tenacity.INSTANCE.getPingerUtils().getServerPing().intValue() / 50.0)) || mc.thePlayer.hurtTime >= 8) {
+                    if (!addons.getSetting("Ray Cast").isEnabled() || (isMouseOverTarget() && !wasBlocking)) {
+                        if (attackTimer.hasTimeElapsed(cps, true)) {
+                            final int maxValue = (int) ((minCPS.getMaxValue() - maxCPS.getValue()) * 20);
+                            final int minValue = (int) ((minCPS.getMaxValue() - minCPS.getValue()) * 20);
+                            cps = MathUtils.getRandomInRange(minValue, maxValue);
+                            if (mode.is("Multi")) {
+                                for (EntityLivingBase entityLivingBase : targets) {
+                                    AttackEvent attackEvent = new AttackEvent(entityLivingBase);
+                                    Tenacity.INSTANCE.getEventManager().call(attackEvent);
+
+                                    if (!attackEvent.isCancelled()) {
+                                        AttackOrder.sendFixedAttack(mc.thePlayer, entityLivingBase);
+                                    }
+                                }
+                            } else {
+                                AttackEvent attackEvent = new AttackEvent(target);
                                 Tenacity.INSTANCE.getEventManager().call(attackEvent);
 
                                 if (!attackEvent.isCancelled()) {
-                                    AttackOrder.sendFixedAttack(mc.thePlayer, entityLivingBase);
+                                    AttackOrder.sendFixedAttack(mc.thePlayer, target);
                                 }
-                            }
-                        } else {
-                            AttackEvent attackEvent = new AttackEvent(target);
-                            Tenacity.INSTANCE.getEventManager().call(attackEvent);
-
-                            if (!attackEvent.isCancelled()) {
-                                AttackOrder.sendFixedAttack(mc.thePlayer, target);
                             }
                         }
                     }
@@ -183,9 +214,8 @@ public final class KillAura extends Module {
             switchTimer.reset();
         }
         if (blocking && autoblockMode.is("Watchdog") && mc.thePlayer.getHeldItem() != null && mc.thePlayer.getHeldItem().getItem() instanceof ItemSword) {
-            switch (mc.thePlayer.ticksExisted % 5) {
+            switch (mc.thePlayer.ticksExisted % watchdogABTicks.getValue().intValue()) {
                 case 0 -> {
-                    wasBlocking = true;
                     PacketUtils.sendPacket(new C08PacketPlayerBlockPlacement(mc.thePlayer.inventory.getCurrentItem()));
                     mc.thePlayer.getHeldItem().useItemRightClick(mc.theWorld, mc.thePlayer);
                     packets.forEach(PacketUtils::sendPacketNoEvent);
@@ -198,9 +228,9 @@ public final class KillAura extends Module {
                     wasBlocking = false;
 //                    ChatUtil.print(true, "Tick 1 Stopped Blocking");
                 }
-                case 2 -> {
-                    wasBlocking = true;
-                }
+            }
+            if (mc.thePlayer.ticksExisted % watchdogABTicks.getValue().intValue() == watchdogABTicks.getValue().intValue() - 1) {
+                wasBlocking = true;
             }
         } else {
             if (wasBlocking) {
@@ -253,13 +283,13 @@ public final class KillAura extends Module {
 
         switch (rotationModeName) {
             case "Legit/Normal": {
-                Vector2f targetRotations = RotationUtil.calculate(target, true, reach.getValue() - 0.1);
+                Vector2f targetRotations = RotationUtil.calculate(target, true, reach.getValue());
 
                 if (rotationSpeed != 0) {
                     if (addons.getSetting("Ray Cast").isEnabled()) {
                         RotationManager.setRotations(targetRotations, rotationSpeed, movementFix,
                                 rotations -> {
-                                    MovingObjectPosition movingObjectPosition = RayCastUtil.rayCast(rotations, reach.getValue().floatValue() - 0.1, -0.1f);
+                                    MovingObjectPosition movingObjectPosition = RayCastUtil.rayCast(rotations, aimRange.getValue().floatValue());
 
                                     return movingObjectPosition != null && movingObjectPosition.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY;
                                 });
@@ -277,7 +307,7 @@ public final class KillAura extends Module {
                 Vector3d predictedPosition = MoveUtil.predictMovement(target, new Vector2f(0, 1), predict, mc.thePlayer.isSprinting());
                 target.setPosition(predictedPosition.x, predictedPosition.y, predictedPosition.z);
                 mc.thePlayer.setPosition(mc.thePlayer.posX + mc.thePlayer.motionX * predict, mc.thePlayer.posY + (mc.thePlayer.motionY + 0.17) * predict, mc.thePlayer.posZ + mc.thePlayer.motionZ * predict);
-                final Vector2f axis = RotationUtil.applySensitivityPatch(RotationUtil.calculate(target, true, reach.getValue() - 0.1));
+                final Vector2f axis = RotationUtil.applySensitivityPatch(RotationUtil.calculate(target, true, reach.getValue()));
                 target.setPosition(position.x, position.y, position.z);
                 mc.thePlayer.setPosition(playerPosition.x, playerPosition.y, playerPosition.z);
 
@@ -292,7 +322,7 @@ public final class KillAura extends Module {
             }
 
             case "Snap": {
-                final Vector2f targetRotations = RotationUtil.calculate(target, true, reach.getValue() - 0.1);
+                final Vector2f targetRotations = RotationUtil.calculate(target, true, reach.getValue());
 
                 if (rotationSpeed != 0) {
                     RotationManager.setSmoothed(false);
@@ -310,7 +340,7 @@ public final class KillAura extends Module {
             return true;
         }
 
-        MovingObjectPosition movingObjectPosition = RayCastUtil.rayCast(RotationManager.lastRotations, reach.getValue().floatValue() - 0.1, 0.1f);
+        MovingObjectPosition movingObjectPosition = RayCastUtil.rayCast(RotationManager.rotations, reach.getValue().floatValue());
         return movingObjectPosition != null
                 && movingObjectPosition.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY
                 && movingObjectPosition.entityHit == target;

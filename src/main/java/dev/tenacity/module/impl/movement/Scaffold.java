@@ -299,7 +299,7 @@ public class Scaffold extends Module {
         if (!onAir() || blockPos == null || enumFacing == null || !isValidStack(mc.thePlayer.inventory.getCurrentItem())) {
             return;
         }
-        if (rayCast.is("None") || RayCastUtil.overBlock(RotationManager.getRotation(), enumFacing, blockPos, rayCast.is("Strict"))) {
+        if (rayCast.is("None") || RayCastUtil.overBlock(enumFacing, blockPos, rayCast.is("Strict"))) {
             boolean result = mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.inventory.getCurrentItem(), blockPos, enumFacing, getVec3(blockPos, enumFacing));
 
             if (swing.isEnabled() && result) {
@@ -402,12 +402,8 @@ public class Scaffold extends Module {
     }
 
     private Vector2f getRotation() {
-        if (rotation == null) {
-            return new Vector2f(MathHelper.wrapAngleTo180_float(mc.thePlayer.rotationYaw - 135.0F), 82.0F);
-        }
-
-        if (!onAir() || blockPos == null || enumFacing == null) {
-            return rotation;
+        if (rotation == null || !onAir() || blockPos == null || enumFacing == null) {
+            return new Vector2f(MathHelper.wrapAngleTo180_float(mc.thePlayer.rotationYaw - 180.0F), 82.0F);
         }
 
         if (!rayCast.is("None") && RayCastUtil.overBlock(RotationManager.getRotation(), enumFacing, blockPos, rayCast.is("Strict"))) {
