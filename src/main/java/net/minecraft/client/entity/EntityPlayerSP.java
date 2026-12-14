@@ -2,7 +2,9 @@ package net.minecraft.client.entity;
 
 import dev.tenacity.Tenacity;
 import dev.tenacity.commands.CommandHandler;
+import dev.tenacity.event.api.EventType;
 import dev.tenacity.event.impl.player.*;
+import dev.tenacity.utils.vector.Vector2f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.MovingSoundMinecartRiding;
 import net.minecraft.client.audio.PositionedSoundRecord;
@@ -146,9 +148,11 @@ public class EntityPlayerSP extends AbstractClientPlayer {
      * Called to update the entity's position/logic.
      */
     public void onUpdate() {
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(new UpdateEvent());
+        Tenacity.INSTANCE.getEventManager().call(new UpdateEvent());
 
         if (this.worldObj.isBlockLoaded(new BlockPos(this.posX, 0.0D, this.posZ))) {
+            Tenacity.INSTANCE.getEventManager().call(new PreUpdateEvent());
+
             super.onUpdate();
 
             if (this.isRiding()) {
@@ -189,8 +193,8 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         }
 
         if (this.isCurrentViewEntity()) {
-            MotionEvent motionEvent = new MotionEvent(this.posX, this.getEntityBoundingBox().minY, this.posZ, this.rotationYaw, this.rotationPitch, this.onGround);
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(motionEvent);
+            MotionEvent motionEvent = new MotionEvent(EventType.PRE, this.posX, this.getEntityBoundingBox().minY, this.posZ, this.rotationYaw, this.rotationPitch, this.onGround);
+            Tenacity.INSTANCE.getEventManager().call(motionEvent);
 
             if(!motionEvent.isCancelled()) {
                 double posX = motionEvent.getX(), posY = motionEvent.getY(), posZ = motionEvent.getZ();
@@ -234,8 +238,8 @@ public class EntityPlayerSP extends AbstractClientPlayer {
                     this.lastReportedPitch = rotationPitch;
                 }
             }
-            motionEvent.setPost();
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(motionEvent);
+            motionEvent.setType(EventType.POST);
+            Tenacity.INSTANCE.getEventManager().call(motionEvent);
             this.rotationPitchHead = motionEvent.getPitch();
         }
     }
@@ -281,7 +285,7 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         }
 
         PlayerSendMessageEvent playerSendMessageEvent = new PlayerSendMessageEvent(message);
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(playerSendMessageEvent);
+        Tenacity.INSTANCE.getEventManager().call(playerSendMessageEvent);
         if (!playerSendMessageEvent.isCancelled()) {
             this.sendQueue.addToSendQueue(new C01PacketChatMessage(message));
         }
@@ -401,7 +405,7 @@ public class EntityPlayerSP extends AbstractClientPlayer {
 
     protected boolean pushOutOfBlocks(double x, double y, double z) {
         PushOutOfBlockEvent pushOutOfBlockEvent = new PushOutOfBlockEvent();
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(pushOutOfBlockEvent);
+        Tenacity.INSTANCE.getEventManager().call(pushOutOfBlockEvent);
         if (!this.noClip || !pushOutOfBlockEvent.isCancelled()) {
             BlockPos blockpos = new BlockPos(x, y, z);
             double d0 = x - (double) blockpos.getX();
@@ -680,7 +684,7 @@ public class EntityPlayerSP extends AbstractClientPlayer {
 
         if (this.isUsingItem() && !this.isRiding()) {
             SlowDownEvent slowDownEvent = new SlowDownEvent();
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(slowDownEvent);
+            Tenacity.INSTANCE.getEventManager().call(slowDownEvent);
             if (!slowDownEvent.isCancelled()) {
                 this.movementInput.moveStrafe *= 0.2F;
                 this.movementInput.moveForward *= 0.2F;
@@ -776,7 +780,7 @@ public class EntityPlayerSP extends AbstractClientPlayer {
     @Override
     public void moveEntity(double x, double y, double z) {
         MoveEvent event = new MoveEvent(x, y, z);
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(event);
+        Tenacity.INSTANCE.getEventManager().call(event);
         if (!event.isCancelled()) {
             x = event.getX();
             y = event.getY();
@@ -785,13 +789,8 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         }
     }
 
-    @Override
-    public void jump() {
-        JumpEvent jumpEvent = new JumpEvent();
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(jumpEvent);
-        if (!jumpEvent.isCancelled()) {
-            super.jump();
-        }
+    public Vector2f getPreviousRotation() {
+        return new Vector2f(lastReportedYaw, lastReportedPitch);
     }
 
     public void silentJump() {

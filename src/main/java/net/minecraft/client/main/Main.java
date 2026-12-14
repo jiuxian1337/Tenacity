@@ -9,8 +9,6 @@ import joptsimple.OptionSet;
 import joptsimple.OptionSpec;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Session;
-import store.intent.intentguard.annotation.ApiKey;
-import store.intent.intentguard.annotation.MainClass;
 
 import java.io.File;
 import java.net.Authenticator;
@@ -21,11 +19,7 @@ import java.net.Proxy.Type;
 import java.util.Arrays;
 import java.util.List;
 
-@MainClass
 public class Main {
-
-    @ApiKey
-    public static String apiKey = "";
 
     public static void main(String[] p_main_0_) {
         System.setProperty("java.net.preferIPv4Stack", "true");
@@ -53,19 +47,9 @@ public class Main {
         OptionSpec<String> optionspec16 = optionparser.accepts("profileProperties").withRequiredArg().defaultsTo("{}");
         OptionSpec<String> optionspec17 = optionparser.accepts("assetIndex").withRequiredArg();
         OptionSpec<String> optionspec18 = optionparser.accepts("userType").withRequiredArg().defaultsTo("legacy");
-        OptionSpec<String> intentApiKey = optionparser.accepts("intentApiKey").withOptionalArg().ofType(String.class).defaultsTo("");
         OptionSpec<String> optionspec19 = optionparser.nonOptions();
         OptionSet optionset = optionparser.parse(p_main_0_);
         List<String> list = optionset.valuesOf(optionspec19);
-
-        if (optionset.valueOf(intentApiKey) != null && !optionset.valueOf(intentApiKey).isEmpty()) {
-            apiKey = optionset.valueOf(intentApiKey);
-        } else {
-            String key = System.getProperty("intentApiKey");
-            if (key != null && !key.isEmpty()) {
-                apiKey = key;
-            }
-        }
 
         if (!list.isEmpty()) {
             System.out.println("Completely ignored arguments: " + list);

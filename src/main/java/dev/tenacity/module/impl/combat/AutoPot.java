@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.combat;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
@@ -37,13 +39,13 @@ public class AutoPot extends Module {
         this.addSettings(delay, minHealHP, splashFrogPots);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
         if (Tenacity.INSTANCE.isEnabled(Scaffold.class) || mc.currentScreen instanceof GuiChest)
             return;
 
         int prevSlot = mc.thePlayer.inventory.currentItem;
-        if (e.isPre()) {
+        if (e.getType() == EventType.PRE) {
             if (MovementUtils.isOnGround(1.0E-5)
                     && !(mc.theWorld.getBlockState(new BlockPos(e.getX(), e.getY() - 1, e.getZ())).getBlock() instanceof BlockGlass)
                     && (!mc.thePlayer.isPotionActive(Potion.moveSpeed)
@@ -102,7 +104,7 @@ public class AutoPot extends Module {
                     moveHealthPots();
                 }
             }
-        } else if (e.isPost()) {
+        } else if (e.getType() == EventType.POST) {
             isPotting = false;
         }
     }

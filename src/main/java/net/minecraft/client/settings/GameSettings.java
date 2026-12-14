@@ -33,6 +33,7 @@ import org.lwjgl.opengl.DisplayMode;
 import java.io.*;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -820,7 +821,7 @@ public class GameSettings
             {
                 if (this.optionsFile.exists())
                 {
-                    BufferedReader bufferedreader = new BufferedReader(new InputStreamReader(fileinputstream = new FileInputStream(this.optionsFile)));
+                    BufferedReader bufferedreader = new BufferedReader(new InputStreamReader(fileinputstream = new FileInputStream(this.optionsFile), StandardCharsets.UTF_8));
                     String s = "";
                     this.mapSoundLevels.clear();
 
@@ -1239,7 +1240,7 @@ public class GameSettings
 
         try
         {
-            PrintWriter printwriter = new PrintWriter(new FileWriter(this.optionsFile));
+            PrintWriter printwriter = new PrintWriter(new FileWriter(this.optionsFile, StandardCharsets.UTF_8));
             printwriter.println("invertYMouse:" + this.invertMouse);
             printwriter.println("mouseSensitivity:" + this.mouseSensitivity);
             printwriter.println("fov:" + (this.fovSetting - 70.0F) / 40.0F);

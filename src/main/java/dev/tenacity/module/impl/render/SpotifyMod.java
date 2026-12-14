@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.wrapper.spotify.model_objects.miscellaneous.CurrentlyPlayingContext;
@@ -35,6 +36,7 @@ import org.lwjgl.opengl.GL11;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -78,7 +80,7 @@ public class SpotifyMod extends Module {
     private final Color hoveredColor = new Color(195, 195, 195);
     private final Color circleColor = new Color(50, 50, 50);
 
-    @Override
+    @EventTarget
     public void onShaderEvent(ShaderEvent event) {
         if (api.currentTrack == null || api.currentPlayingContext == null) return;
         float x = drag.getX(), y = drag.getY();
@@ -121,7 +123,7 @@ public class SpotifyMod extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRender2DEvent(Render2DEvent event) {
         if (api.currentTrack == null || api.currentPlayingContext == null) return;
         //Check if the song has changed
@@ -301,7 +303,7 @@ public class SpotifyMod extends Module {
         JsonObject keyObject = new JsonObject();
         keyObject.addProperty("clientID", clientID);
         try {
-            Writer writer = new BufferedWriter(new FileWriter(SpotifyAPI.CLIENT_ID_DIR));
+            Writer writer = new BufferedWriter(new FileWriter(SpotifyAPI.CLIENT_ID_DIR, StandardCharsets.UTF_8));
             SpotifyAPI.GSON.toJson(keyObject, writer);
             writer.flush();
             writer.close();
@@ -313,7 +315,7 @@ public class SpotifyMod extends Module {
     public String getClientIDFromJson() {
         JsonObject fileContent;
         try {
-            fileContent = JsonParser.parseReader(new FileReader(SpotifyAPI.CLIENT_ID_DIR)).getAsJsonObject();
+            fileContent = JsonParser.parseReader(new InputStreamReader(new FileInputStream(SpotifyAPI.CLIENT_ID_DIR), StandardCharsets.UTF_8)).getAsJsonObject();
             if (fileContent.has("clientID")) {
                 return fileContent.get("clientID").getAsString();
             }

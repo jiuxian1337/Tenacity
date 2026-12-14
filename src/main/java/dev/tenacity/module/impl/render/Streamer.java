@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.player.ChatReceivedEvent;
 import dev.tenacity.module.Category;
 import dev.tenacity.module.Module;
@@ -24,7 +25,7 @@ public class Streamer extends Module {
         this.addSettings(hideIP, hideServerId, hideUsername, customName);
     }
 
-    @Override
+    @EventTarget
     public void onChatReceivedEvent(ChatReceivedEvent e) {
         if (ServerUtils.isOnHypixel() && hideServerId.isEnabled()) {
             String message = StringUtils.stripControlCodes(e.message.getUnformattedText());

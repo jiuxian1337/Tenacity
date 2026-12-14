@@ -4,6 +4,7 @@ import com.google.common.base.Charsets;
 import com.google.common.collect.Lists;
 import com.mojang.authlib.GameProfile;
 import dev.tenacity.Tenacity;
+import dev.tenacity.utils.player.Slot;
 import dev.tenacity.event.impl.player.KeepSprintEvent;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBed;
@@ -44,8 +45,6 @@ import net.minecraft.stats.StatList;
 import net.minecraft.tileentity.TileEntitySign;
 import net.minecraft.util.*;
 import net.minecraft.world.*;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
 
 import java.util.Collection;
 import java.util.List;
@@ -441,10 +440,10 @@ public abstract class EntityPlayer extends EntityLivingBase {
             ItemStack itemstack = this.itemInUse.onItemUseFinish(this.worldObj, this);
 
             if (itemstack != this.itemInUse || itemstack != null && itemstack.stackSize != i) {
-                this.inventory.mainInventory[this.inventory.currentItem] = itemstack;
+                this.inventory.mainInventory[Slot.getItemIndex()] = itemstack;
 
                 if (itemstack.stackSize == 0) {
-                    this.inventory.mainInventory[this.inventory.currentItem] = null;
+                    this.inventory.mainInventory[Slot.getItemIndex()] = null;
                 }
             }
 
@@ -637,8 +636,8 @@ public abstract class EntityPlayer extends EntityLivingBase {
         }
 
         if (cause != null) {
-            this.motionX = -MathHelper.cos((this.attackedAtYaw + this.rotationYaw) * (float) Math.PI / 180.0F) * 0.1F;
-            this.motionZ = -MathHelper.sin((this.attackedAtYaw + this.rotationYaw) * (float) Math.PI / 180.0F) * 0.1F;
+            this.motionX = -MathHelper.cos((this.attackedAtYaw + this.movementYaw) * (float) Math.PI / 180.0F) * 0.1F;
+            this.motionZ = -MathHelper.sin((this.attackedAtYaw + this.movementYaw) * (float) Math.PI / 180.0F) * 0.1F;
         } else {
             this.motionX = this.motionZ = 0.0D;
         }
@@ -746,8 +745,8 @@ public abstract class EntityPlayer extends EntityLivingBase {
                 entityitem.motionY = 0.20000000298023224D;
             } else {
                 float f2 = 0.3F;
-                entityitem.motionX = -MathHelper.sin(this.rotationYaw / 180.0F * (float) Math.PI) * MathHelper.cos(this.rotationPitch / 180.0F * (float) Math.PI) * f2;
-                entityitem.motionZ = MathHelper.cos(this.rotationYaw / 180.0F * (float) Math.PI) * MathHelper.cos(this.rotationPitch / 180.0F * (float) Math.PI) * f2;
+                entityitem.motionX = -MathHelper.sin(this.movementYaw / 180.0F * (float) Math.PI) * MathHelper.cos(this.rotationPitch / 180.0F * (float) Math.PI) * f2;
+                entityitem.motionZ = MathHelper.cos(this.movementYaw / 180.0F * (float) Math.PI) * MathHelper.cos(this.rotationPitch / 180.0F * (float) Math.PI) * f2;
                 entityitem.motionY = -MathHelper.sin(this.rotationPitch / 180.0F * (float) Math.PI) * f2 + 0.1F;
                 float f3 = this.rand.nextFloat() * (float) Math.PI * 2.0F;
                 f2 = 0.02F * this.rand.nextFloat();
@@ -781,7 +780,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
         if (f > 1.0F) {
             int i = EnchantmentHelper.getEfficiencyModifier(this);
-            ItemStack itemstack = this.inventory.getCurrentItem();
+            ItemStack itemstack = Slot.getItemStack();
 
             if (i > 0 && itemstack != null) {
                 f += (float) (i * i + 1);
@@ -1089,7 +1088,7 @@ public abstract class EntityPlayer extends EntityLivingBase {
      * Destroys the currently equipped item from the player's inventory.
      */
     public void destroyCurrentEquippedItem() {
-        this.inventory.setInventorySlotContents(this.inventory.currentItem, null);
+        this.inventory.setInventorySlotContents(Slot.getItemIndex(), null);
     }
 
     /**
@@ -1145,10 +1144,10 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
                     if (flag2) {
                         if (i > 0) {
-                            targetEntity.addVelocity(-MathHelper.sin(this.rotationYaw * (float) Math.PI / 180.0F) * (float) i * 0.5F, 0.1D, MathHelper.cos(this.rotationYaw * (float) Math.PI / 180.0F) * (float) i * 0.5F);
+                            targetEntity.addVelocity(-MathHelper.sin(this.movementYaw * (float) Math.PI / 180.0F) * (float) i * 0.5F, 0.1D, MathHelper.cos(this.movementYaw * (float) Math.PI / 180.0F) * (float) i * 0.5F);
 
                             KeepSprintEvent keepSprintEvent = new KeepSprintEvent();
-                            Tenacity.INSTANCE.getEventProtocol().handleEvent(keepSprintEvent);
+                            Tenacity.INSTANCE.getEventManager().call(keepSprintEvent);
                             if(!keepSprintEvent.isCancelled()) {
                                 this.motionX *= 0.6D;
                                 this.motionZ *= 0.6D;
@@ -1257,7 +1256,6 @@ public abstract class EntityPlayer extends EntityLivingBase {
         return false;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public UUID getUUID() {
         return this.getGameProfile().getId();
     }
@@ -1805,7 +1803,6 @@ public abstract class EntityPlayer extends EntityLivingBase {
     /**
      * Only use is to identify if class is an instance of player for experience dropping
      */
-    @Exclude(Strategy.NAME_REMAPPING)
     @Override
     public boolean isPlayer() {
         return true;

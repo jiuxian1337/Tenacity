@@ -12,6 +12,7 @@ import org.apache.logging.log4j.Logger;
 import java.io.*;
 import java.lang.management.ManagementFactory;
 import java.lang.management.RuntimeMXBean;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -244,7 +245,7 @@ public class CrashReport
 
             try
             {
-                FileWriter filewriter = new FileWriter(toFile);
+                FileWriter filewriter = new FileWriter(toFile, StandardCharsets.UTF_8);
                 filewriter.write(this.getCompleteReport());
                 filewriter.close();
                 this.crashReportFile = toFile;

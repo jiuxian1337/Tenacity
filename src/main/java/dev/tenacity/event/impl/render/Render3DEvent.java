@@ -1,10 +1,8 @@
 package dev.tenacity.event.impl.render;
 
-import dev.tenacity.event.Event;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
+import dev.tenacity.event.api.Event;
 
-public class Render3DEvent extends Event {
+public class Render3DEvent implements Event {
 
     private float ticks;
 
@@ -12,7 +10,6 @@ public class Render3DEvent extends Event {
         this.ticks = ticks;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public float getTicks() {
         return ticks;
     }

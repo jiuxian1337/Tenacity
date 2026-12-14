@@ -1,6 +1,6 @@
 package dev.tenacity.event.impl.player;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.Event;
 
-public class UpdateEvent extends Event {
+public class UpdateEvent implements Event {
 }

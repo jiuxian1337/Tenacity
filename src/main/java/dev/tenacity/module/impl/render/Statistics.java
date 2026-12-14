@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.event.impl.render.Render2DEvent;
@@ -47,7 +49,7 @@ public class Statistics extends Module {
 
     private float width, height;
 
-    @Override
+    @EventTarget
     public void onShaderEvent(ShaderEvent e) {
         float x = this.dragging.getX(), y = this.dragging.getY();
         boolean seperated = motionGraph.isEnabled() && seprateMotionGraph.isEnabled();
@@ -73,7 +75,7 @@ public class Statistics extends Module {
 
     private final ShaderUtil circleShader = new ShaderUtil("Tenacity/Shaders/circle-arc.frag");
 
-    @Override
+    @EventTarget
     public void onRender2DEvent(Render2DEvent e) {
         float x = this.dragging.getX(), y = this.dragging.getY();
         boolean moreHeight = motionGraph.isEnabled() && !seprateMotionGraph.isEnabled();
@@ -170,9 +172,9 @@ public class Statistics extends Module {
 
     private final List<Float> speeds = new ArrayList<>();
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
-        if (event.isPre()) {
+        if (event.getType() == EventType.PRE) {
             if ((speeds.size() - 1) >= 100) {
                 speeds.remove(0);
             }

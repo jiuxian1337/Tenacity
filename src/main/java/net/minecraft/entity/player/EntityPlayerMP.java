@@ -495,7 +495,7 @@ public class EntityPlayerMP extends EntityPlayer implements ICrafting
 
             entitylivingbase.addToPlayerScore(this, this.scoreValue);
 
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(new LivingDeathEvent(this, cause));
+            Tenacity.INSTANCE.getEventManager().call(new LivingDeathEvent(this, cause));
         }
 
         this.triggerAchievement(StatList.deathsStat);

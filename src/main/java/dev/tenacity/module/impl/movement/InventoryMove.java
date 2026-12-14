@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.movement;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.network.PacketReceiveEvent;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
@@ -40,7 +42,7 @@ public final class InventoryMove extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
         boolean inContainer = mc.currentScreen instanceof GuiContainer;
         if (wasInContainer && !inContainer) {
@@ -56,7 +58,7 @@ public final class InventoryMove extends Module {
                 }
                 break;
             case "Delay":
-                if (e.isPre() && inContainer) {
+                if (e.getType() == EventType.PRE && inContainer) {
                     if (delayTimer.hasTimeElapsed(100)) {
                         wasInContainer = true;
                         updateStates();
@@ -67,10 +69,10 @@ public final class InventoryMove extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onPacketReceiveEvent(PacketReceiveEvent e) {
         if (mode.is("Spoof") && (e.getPacket() instanceof S2DPacketOpenWindow || e.getPacket() instanceof S2EPacketCloseWindow)) {
-            e.cancel();
+            e.setCancelled(true);
         }
     }
 

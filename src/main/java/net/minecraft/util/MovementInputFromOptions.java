@@ -1,8 +1,8 @@
 package net.minecraft.util;
 
 import dev.tenacity.Tenacity;
+import dev.tenacity.event.impl.player.MoveInputEvent;
 import dev.tenacity.module.impl.movement.Speed;
-import dev.tenacity.utils.player.MovementUtils;
 import net.minecraft.client.settings.GameSettings;
 
 public class MovementInputFromOptions extends MovementInput {
@@ -35,9 +35,19 @@ public class MovementInputFromOptions extends MovementInput {
         this.jump = this.gameSettings.keyBindJump.isKeyDown() && !(Tenacity.INSTANCE.getModuleCollection().getModule(Speed.class).shouldPreventJumping());
         this.sneak = this.gameSettings.keyBindSneak.isKeyDown();
 
+        final MoveInputEvent moveInputEvent = new MoveInputEvent(moveForward, moveStrafe, jump, sneak, 0.3D);
+
+        Tenacity.INSTANCE.getEventManager().call(moveInputEvent);
+
+        final double sneakMultiplier = moveInputEvent.getSneakSlowDownMultiplier();
+        this.moveForward = moveInputEvent.getForward();
+        this.moveStrafe = moveInputEvent.getStrafe();
+        this.jump = moveInputEvent.isJump();
+        this.sneak = moveInputEvent.isSneak();
+
         if (this.sneak) {
-            this.moveStrafe = (float) ((double) this.moveStrafe * 0.3D);
-            this.moveForward = (float) ((double) this.moveForward * 0.3D);
+            this.moveStrafe = (float) ((double) this.moveStrafe * sneakMultiplier);
+            this.moveForward = (float) ((double) this.moveForward * sneakMultiplier);
         }
     }
 }

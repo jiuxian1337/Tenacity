@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.player;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.network.PacketSendEvent;
 import dev.tenacity.event.impl.player.MotionEvent;
@@ -13,6 +15,7 @@ import dev.tenacity.module.settings.impl.NumberSetting;
 import dev.tenacity.utils.server.PacketUtils;
 import net.minecraft.client.entity.EntityOtherPlayerMP;
 import net.minecraft.network.Packet;
+import net.minecraft.network.play.client.C00PacketKeepAlive;
 import net.minecraft.network.play.client.C03PacketPlayer;
 import net.minecraft.util.Vec3;
 
@@ -35,16 +38,16 @@ public final class Blink extends Module {
         this.addSettings(pulse, delayPulse);
     }
 
-    @Override
+    @EventTarget
     public void onPacketSendEvent(PacketSendEvent event) {
         if (mc.thePlayer == null || mc.thePlayer.isDead || mc.isSingleplayer() || mc.thePlayer.ticksExisted < 50) {
             packets.clear();
             return;
         }
 
-        if (event.getPacket() instanceof C03PacketPlayer) {
+        if (!(event.getPacket() instanceof C00PacketKeepAlive)) {
             packets.add(event.getPacket());
-            event.cancel();
+            event.setCancelled(true);
         }
 
         if (pulse.isEnabled()) {
@@ -55,9 +58,9 @@ public final class Blink extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
-        if(event.isPre()) {
+        if(event.getType() == EventType.PRE) {
             if (mc.thePlayer.ticksExisted < 50) return;
 
             if (mc.thePlayer.lastTickPosX != mc.thePlayer.posX || mc.thePlayer.lastTickPosY != mc.thePlayer.posY || mc.thePlayer.lastTickPosZ != mc.thePlayer.posZ) {
@@ -76,7 +79,7 @@ public final class Blink extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRender3DEvent(Render3DEvent event) {
         Tenacity.INSTANCE.getModuleCollection().getModule(Breadcrumbs.class).renderLine(path);
     }

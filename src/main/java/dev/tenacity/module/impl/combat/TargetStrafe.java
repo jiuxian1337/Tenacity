@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.combat;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.event.impl.player.MoveEvent;
@@ -16,7 +17,8 @@ import dev.tenacity.module.settings.impl.NumberSetting;
 import dev.tenacity.utils.animations.Direction;
 import dev.tenacity.utils.animations.impl.DecelerateAnimation;
 import dev.tenacity.utils.player.MovementUtils;
-import dev.tenacity.utils.player.RotationUtils;
+import dev.tenacity.utils.rotation.RotationUtil;
+import dev.tenacity.utils.vector.Vector3d;
 import dev.tenacity.utils.render.RenderUtil;
 import dev.tenacity.utils.server.ServerUtils;
 import lombok.AllArgsConstructor;
@@ -64,7 +66,7 @@ public final class TargetStrafe extends Module {
         color.addParent(render, ParentAttribute.BOOLEAN_CONDITION);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
         if (canStrafe()) {
             if (auto3rdPerson.isEnabled() && mc.gameSettings.thirdPersonView == 0) {
@@ -108,7 +110,7 @@ public final class TargetStrafe extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRender3DEvent(Render3DEvent event) {
         if (render.isEnabled()) {
             if (animation.getEndPoint() != radius.getValue()) animation.setEndPoint(radius.getValue());
@@ -127,7 +129,7 @@ public final class TargetStrafe extends Module {
 
     public static boolean strafe(MoveEvent e, double moveSpeed) {
         if (canStrafe()) {
-            setSpeed(e, moveSpeed, RotationUtils.getYaw(KillAura.target.getPositionVector()), strafe,
+            setSpeed(e, moveSpeed, RotationUtil.calculate(KillAura.target.getPositionVector()).x, strafe,
                     mc.thePlayer.getDistanceToEntity(KillAura.target) <= radius.getValue() ? 0 : 1);
             return true;
         }
@@ -163,7 +165,7 @@ public final class TargetStrafe extends Module {
             boolean skip = false;
             if (adaptiveSettings.getSetting("Edges").isEnabled()) {
                 Vec3 pos = new Vec3(mc.thePlayer.posX, mc.thePlayer.posY + mc.thePlayer.getEyeHeight(), mc.thePlayer.posZ);
-                Vec3 vec = RotationUtils.getVecRotations(0, 90);
+                Vec3 vec = mc.thePlayer.getVectorForRotation(90, 0);
                 if (mc.theWorld.rayTraceBlocks(pos, pos.addVector(vec.xCoord * 5, vec.yCoord * 5, vec.zCoord * 5), false, false, false) == null) {
                     moveEvent.setX(0);
                     moveEvent.setZ(0);
@@ -176,9 +178,9 @@ public final class TargetStrafe extends Module {
                 if (adaptiveSettings.getSetting("Behind").isEnabled()) {
                     double x = target.posX + -StrictMath.sin(StrictMath.toRadians(target.rotationYaw)) * -2,
                             z = target.posZ + StrictMath.cos(StrictMath.toRadians(target.rotationYaw)) * -2;
-                    d = StrictMath.toRadians(RotationUtils.getRotations(x, target.posY, z)[0]);
+                    d = StrictMath.toRadians(RotationUtil.calculate(new Vector3d(x, target.posY, z)).x);
                 } else {
-                    d = StrictMath.toRadians(RotationUtils.getRotations(target.posX + posX, target.posY, target.posZ + posY)[0]);
+                    d = StrictMath.toRadians(RotationUtil.calculate(new Vector3d(target.posX + posX, target.posY, target.posZ + posY)).x);
                 }
                 moveEvent.setX(speed * -StrictMath.sin(d));
                 moveEvent.setZ(speed * StrictMath.cos(d));
@@ -238,7 +240,7 @@ public final class TargetStrafe extends Module {
     }
 
     private boolean isInVoid() {
-        double yaw = Math.toRadians(RotationUtils.getYaw(KillAura.target.getPositionVector()));
+        double yaw = Math.toRadians(RotationUtil.calculate(KillAura.target.getPositionVector()).x);
         double xValue = -Math.sin(yaw) * 2;
         double zValue = Math.cos(yaw) * 2;
         for (int i = 0; i <= 256; i++) {
@@ -255,7 +257,7 @@ public final class TargetStrafe extends Module {
     }
 
     private boolean isInLiquid() {
-        double yaw = Math.toRadians(RotationUtils.getYaw(KillAura.target.getPositionVector()));
+        double yaw = Math.toRadians(RotationUtil.calculate(KillAura.target.getPositionVector()).x);
         double xValue = -Math.sin(yaw) * 2;
         double zValue = Math.cos(yaw) * 2;
         BlockPos b = new BlockPos(mc.thePlayer.posX + xValue, mc.thePlayer.posY, mc.thePlayer.posZ + zValue);

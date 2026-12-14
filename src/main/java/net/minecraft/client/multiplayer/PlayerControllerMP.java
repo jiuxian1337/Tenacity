@@ -1,6 +1,10 @@
 package net.minecraft.client.multiplayer;
 
 import dev.tenacity.Tenacity;
+import dev.tenacity.utils.player.Slot;
+import dev.tenacity.event.impl.player.BlockBreakEvent;
+import dev.tenacity.event.impl.player.BlockDamageEvent;
+import dev.tenacity.event.impl.player.SyncCurrentItemEvent;
 import dev.tenacity.module.impl.combat.KillAura;
 import dev.tenacity.module.impl.movement.Flight;
 import dev.tenacity.event.impl.player.AttackEvent;
@@ -16,6 +20,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.EntityHorse;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
@@ -68,6 +73,7 @@ public class PlayerControllerMP {
      * Index of the current item held by the player in the inventory hotbar
      */
     public int currentPlayerItem;
+    public int lastPlayerItem;
 
     public PlayerControllerMP(Minecraft mcIn, NetHandlerPlayClient netHandler) {
         this.mc = mcIn;
@@ -121,6 +127,13 @@ public class PlayerControllerMP {
      * Called when a player completes the destruction of a block
      */
     public boolean onPlayerDestroyBlock(BlockPos pos, EnumFacing side) {
+        BlockBreakEvent event = new BlockBreakEvent(pos);
+        Tenacity.INSTANCE.getEventManager().call(event);
+
+        if (event.isCancelled()) {
+            return false;
+        }
+
         if (this.currentGameType.isAdventure()) {
             if (this.currentGameType == WorldSettings.GameType.SPECTATOR) {
                 return false;
@@ -128,7 +141,7 @@ public class PlayerControllerMP {
 
             if (!this.mc.thePlayer.isAllowEdit()) {
                 Block block = this.mc.theWorld.getBlockState(pos).getBlock();
-                ItemStack itemstack = this.mc.thePlayer.getCurrentEquippedItem();
+                ItemStack itemstack = Slot.getItemStack();
 
                 if (itemstack == null) {
                     return false;
@@ -160,7 +173,7 @@ public class PlayerControllerMP {
                 this.currentBlock = new BlockPos(this.currentBlock.getX(), -1, this.currentBlock.getZ());
 
                 if (!this.currentGameType.isCreative()) {
-                    ItemStack itemstack1 = this.mc.thePlayer.getCurrentEquippedItem();
+                    ItemStack itemstack1 = this.mc.thePlayer.inventory.alternativeSlot ? Slot.getItemStack() : this.mc.thePlayer.getHeldItem();
 
                     if (itemstack1 != null) {
                         itemstack1.onBlockDestroyed(world, block1, pos, this.mc.thePlayer);
@@ -187,7 +200,7 @@ public class PlayerControllerMP {
 
             if (!this.mc.thePlayer.isAllowEdit()) {
                 Block block = this.mc.theWorld.getBlockState(loc).getBlock();
-                ItemStack itemstack = this.mc.thePlayer.getCurrentEquippedItem();
+                ItemStack itemstack = this.mc.thePlayer.inventory.alternativeSlot ? Slot.getItemStack() : this.mc.thePlayer.getHeldItem();
 
                 if (itemstack == null) {
                     return false;
@@ -219,12 +232,17 @@ public class PlayerControllerMP {
                     block1.onBlockClicked(this.mc.theWorld, loc, this.mc.thePlayer);
                 }
 
+                if (mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit.equals(MovingObjectPosition.MovingObjectType.BLOCK) && mc.objectMouseOver.getBlockPos().equals(loc)) {
+                    BlockDamageEvent bdEvent = new BlockDamageEvent(this.mc.thePlayer, this.mc.thePlayer.worldObj, loc);
+                    Tenacity.INSTANCE.getEventManager().call(bdEvent);
+                }
+
                 if (flag && block1.getPlayerRelativeBlockHardness(mc.thePlayer) >= 1.0F) {
                     this.onPlayerDestroyBlock(loc, face);
                 } else {
                     this.isHittingBlock = true;
                     this.currentBlock = loc;
-                    this.currentItemHittingBlock = this.mc.thePlayer.getHeldItem();
+                    this.currentItemHittingBlock = mc.thePlayer.inventory.alternativeSlot ? Slot.getItemStack() : mc.thePlayer.getHeldItem();
                     this.curBlockDamageMP = 0.0F;
                     this.stepSoundTickCounter = 0.0F;
                     this.mc.theWorld.sendBlockBreakProgress(this.mc.thePlayer.getEntityId(), this.currentBlock, (int) (this.curBlockDamageMP * 10.0F) - 1);
@@ -310,7 +328,7 @@ public class PlayerControllerMP {
     }
 
     private boolean isHittingPosition(BlockPos pos) {
-        ItemStack itemstack = this.mc.thePlayer.getHeldItem();
+        ItemStack itemstack = mc.thePlayer.inventory.alternativeSlot ? Slot.getItemStack() : mc.thePlayer.getHeldItem();
         boolean flag = this.currentItemHittingBlock == null && itemstack == null;
 
         if (this.currentItemHittingBlock != null && itemstack != null) {
@@ -324,9 +342,16 @@ public class PlayerControllerMP {
      * Syncs the current player item with the server
      */
     public void syncCurrentPlayItem() {
-        int i = this.mc.thePlayer.inventory.currentItem;
+        InventoryPlayer inventoryPlayer = this.mc.thePlayer.inventory;
+        int i = inventoryPlayer.currentItem;
+
+        SyncCurrentItemEvent event = new SyncCurrentItemEvent(i);
+        Tenacity.INSTANCE.getEventManager().call(event);
+
+        i = event.getSlot();
 
         if (i != this.currentPlayerItem) {
+            this.lastPlayerItem = this.currentPlayerItem;
             this.currentPlayerItem = i;
             this.netClientHandler.addToSendQueue(new C09PacketHeldItemChange(this.currentPlayerItem));
         }
@@ -354,6 +379,9 @@ public class PlayerControllerMP {
 
                     if (!itemblock.canPlaceBlockOnSide(worldIn, hitPos, side, player, heldStack)) {
                         return false;
+                    } else {
+                        heldStack.ticksSinceModified = 0;
+                        heldStack.realStackSize--;
                     }
                 }
             }
@@ -392,10 +420,10 @@ public class PlayerControllerMP {
             ItemStack itemstack = itemStackIn.useItemRightClick(worldIn, playerIn);
 
             if (itemstack != itemStackIn || itemstack.stackSize != i) {
-                playerIn.inventory.mainInventory[playerIn.inventory.currentItem] = itemstack;
+                playerIn.inventory.mainInventory[Slot.getItemIndex()] = itemstack;
 
                 if (itemstack.stackSize == 0) {
-                    playerIn.inventory.mainInventory[playerIn.inventory.currentItem] = null;
+                    playerIn.inventory.mainInventory[Slot.getItemIndex()] = null;
                 }
 
                 return true;
@@ -416,7 +444,7 @@ public class PlayerControllerMP {
         boolean cancelled = false;
         if (targetEntity instanceof EntityLivingBase) {
             AttackEvent attackEvent = new AttackEvent((EntityLivingBase) targetEntity);
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(attackEvent);
+            Tenacity.INSTANCE.getEventManager().call(attackEvent);
             cancelled = attackEvent.isCancelled();
         }
         if (!cancelled) {

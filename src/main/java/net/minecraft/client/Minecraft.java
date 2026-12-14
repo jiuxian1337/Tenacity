@@ -12,13 +12,13 @@ import com.mojang.authlib.minecraft.MinecraftSessionService;
 import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
 import dev.tenacity.Tenacity;
+import dev.tenacity.event.api.EventType;
 import dev.tenacity.event.impl.game.*;
 import dev.tenacity.event.impl.player.BlockEvent;
 import dev.tenacity.event.impl.player.BlockPlaceableEvent;
 import dev.tenacity.event.impl.player.ClickEvent;
 import dev.tenacity.event.impl.player.ClickEventRight;
 import dev.tenacity.module.impl.render.ClickGUIMod;
-import dev.tenacity.protection.ProtectedLaunch;
 import dev.tenacity.ui.SplashScreen;
 import dev.tenacity.ui.clickguis.dropdown.DropdownClickGUI;
 import dev.tenacity.ui.mainmenu.CustomMainMenu;
@@ -107,7 +107,6 @@ import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.DisplayMode;
 import org.lwjgl.opengl.*;
 import org.lwjgl.util.glu.GLU;
-import store.intent.intentguard.annotation.Native;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -423,7 +422,6 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
     /**
      * Starts the game: initializes the canvas, the title, the settings, etcetera.
      */
-    @Native
     private void startGame() throws LWJGLException {
         this.gameSettings = new GameSettings(this, this.mcDataDir);
         this.defaultResourcePacks.add(this.mcDefaultResourcePack);
@@ -522,7 +520,7 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
         this.ingameGUI = new GuiIngame(this);
 
 
-        ProtectedLaunch.start();
+        Tenacity.start();
 
         SplashScreen.continueCount(false);
 
@@ -991,13 +989,13 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
         this.mcProfiler.endSection();
 
         if (!this.skipRenderWorld) {
-            RenderTickEvent renderTickEvent = new RenderTickEvent(this.timer.renderPartialTicks);
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(renderTickEvent);
+            RenderTickEvent renderTickEvent = new RenderTickEvent(EventType.PRE, this.timer.renderPartialTicks);
+            Tenacity.INSTANCE.getEventManager().call(renderTickEvent);
             this.mcProfiler.endStartSection("gameRenderer");
             this.entityRenderer.updateCameraAndRender(this.timer.renderPartialTicks, i);
             this.mcProfiler.endSection();
-            renderTickEvent.setPost();
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(renderTickEvent);
+            renderTickEvent.setType(EventType.POST);
+            Tenacity.INSTANCE.getEventManager().call(renderTickEvent);
         }
 
         this.mcProfiler.endSection();
@@ -1067,23 +1065,21 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
     }
 
     protected void checkWindowResize() {
-        if (!this.fullscreen && Display.wasResized()) {
-            int i = this.displayWidth;
-            int j = this.displayHeight;
-            this.displayWidth = Display.getWidth();
-            this.displayHeight = Display.getHeight();
+        if (!Display.isCreated()) {
+            return;
+        }
 
-            if (this.displayWidth != i || this.displayHeight != j) {
-                if (this.displayWidth <= 0) {
-                    this.displayWidth = 1;
-                }
+        Display.wasResized();
 
-                if (this.displayHeight <= 0) {
-                    this.displayHeight = 1;
-                }
+        int framebufferWidth = Display.getWidth();
+        int framebufferHeight = Display.getHeight();
 
-                this.resize(this.displayWidth, this.displayHeight);
-            }
+        if (framebufferWidth <= 0 || framebufferHeight <= 0) {
+            return;
+        }
+
+        if (framebufferWidth != this.displayWidth || framebufferHeight != this.displayHeight) {
+            this.resize(framebufferWidth, framebufferHeight);
         }
     }
 
@@ -1245,7 +1241,7 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
      * Called when the window is closing. Sets 'running' to false which allows the game loop to exit cleanly.
      */
     public void shutdown() {
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(new GameCloseEvent());
+        Tenacity.INSTANCE.getEventManager().call(new GameCloseEvent());
         this.running = false;
     }
 
@@ -1323,7 +1319,7 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
         if (this.leftClickCounter <= 0) {
             final ClickEvent e = new ClickEvent(false);
 
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(e);
+            Tenacity.INSTANCE.getEventManager().call(e);
 
 //            this.thePlayer.swingItem();
             AttackOrder.sendConditionalSwing(this.objectMouseOver);
@@ -1362,7 +1358,7 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
     @SuppressWarnings("incomplete-switch")
 
     public void rightClickMouse() {
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(new ClickEventRight());
+        Tenacity.INSTANCE.getEventManager().call(new ClickEventRight());
 
         if (!this.playerController.getIsHittingBlock()) {
             this.rightClickDelayTimer = 4;
@@ -1466,21 +1462,16 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
         if (grabbed)
             Mouse.setGrabbed(false);
         try {
-            DisplayMode displayMode = Display.getDesktopDisplayMode();
             if (this.fullscreen) {
-                System.setProperty("org.lwjgl.opengl.Window.undecorated", "true");
-                Display.setDisplayMode(displayMode);
+                Display.setFullscreen(true);
                 Display.setLocation(0, 0);
             } else {
-                System.setProperty("org.lwjgl.opengl.Window.undecorated", "false");
-                displayMode = new DisplayMode(this.tempDisplayWidth, this.tempDisplayHeight);
-                Display.setDisplayMode(displayMode);
+                Display.setFullscreen(false);
                 displayCommon();
             }
-            Display.setFullscreen(false);
 
-            this.displayWidth = displayMode.getWidth();
-            this.displayHeight = displayMode.getHeight();
+            this.displayWidth = Math.max(1, Display.getWidth());
+            this.displayHeight = Math.max(1, Display.getHeight());
             if (this.currentScreen != null) {
                 this.resize(this.displayWidth, this.displayHeight);
             } else {
@@ -1492,7 +1483,7 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
                 Mouse.setGrabbed(true);
             toggleResizable();
             return true;
-        } catch (LWJGLException exception) {
+        } catch (RuntimeException exception) {
             logger.error("Couldn't toggle fullscreen", exception);
         }
         return false;
@@ -1529,7 +1520,7 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
             }
 
             Display.setResizable(!fullscreen);
-        } catch (LWJGLException exception) {
+        } catch (RuntimeException exception) {
             logger.error("Failed to update screen type", exception);
         }
     }
@@ -1569,12 +1560,17 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
      * Runs the current tick.
      */
     public void runTick() throws IOException {
+        if (thePlayer != null) {
+            thePlayer.lastMovementYaw = thePlayer.movementYaw;
+            thePlayer.movementYaw = thePlayer.velocityYaw = thePlayer.rotationYaw;
+        }
+
         if (this.rightClickDelayTimer > 0) {
             --this.rightClickDelayTimer;
         }
 
-        TickEvent tickEvent = new TickEvent(ticks);
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(tickEvent);
+        TickEvent tickEvent = new TickEvent(EventType.PRE, ticks);
+        Tenacity.INSTANCE.getEventManager().call(tickEvent);
 
         this.mcProfiler.startSection("gui");
 
@@ -1713,7 +1709,7 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
                     if (this.currentScreen != null) {
                         this.currentScreen.handleKeyboardInput();
                     } else {
-                        Tenacity.INSTANCE.getEventProtocol().handleEvent(new KeyPressEvent(k));
+                        Tenacity.INSTANCE.getEventManager().call(new KeyPressEvent(k));
 
                         if (k == 1) {
                             this.displayInGameMenu();
@@ -1864,7 +1860,7 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
 
             if (this.thePlayer.isUsingItem()) {
                 BlockEvent blockEvent = new BlockEvent();
-                Tenacity.INSTANCE.getEventProtocol().handleEvent(blockEvent);
+                Tenacity.INSTANCE.getEventManager().call(blockEvent);
                 if (!this.gameSettings.keyBindUseItem.isKeyDown() && !blockEvent.isCancelled()) {
                     this.playerController.onStoppedUsingItem(this.thePlayer);
                 }
@@ -1894,7 +1890,7 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
                 this.rightClickMouse();
             }
 
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(new BlockPlaceableEvent());
+            Tenacity.INSTANCE.getEventManager().call(new BlockPlaceableEvent());
             this.sendClickBlockToController(this.currentScreen == null && this.gameSettings.keyBindAttack.isKeyDown() && this.inGameHasFocus);
         }
 
@@ -1978,8 +1974,8 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
             this.myNetworkManager.processReceivedPackets();
         }
 
-        tickEvent.setPost();
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(tickEvent);
+        tickEvent.setType(EventType.POST);
+        Tenacity.INSTANCE.getEventManager().call(tickEvent);
 
         this.mcProfiler.endSection();
         this.systemTime = getSystemTime();
@@ -2056,8 +2052,8 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
             this.entityRenderer.getMapItemRenderer().clearLoadedMaps();
         }
         if (theWorld != null) {
-            WorldEvent e = new WorldEvent.Unload(theWorld);
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(e);
+            WorldEvent e = new WorldEvent(theWorld, WorldEvent.Type.UNLOAD);
+            Tenacity.INSTANCE.getEventManager().call(e);
         }
         if (worldClientIn == null) {
             NetHandlerPlayClient nethandlerplayclient = this.getNetHandler();

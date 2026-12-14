@@ -5,9 +5,7 @@ import dev.tenacity.Tenacity;
 import dev.tenacity.module.impl.render.HUDMod;
 import dev.tenacity.ui.Screen;
 import dev.tenacity.ui.sidegui.forms.Form;
-import dev.tenacity.ui.sidegui.forms.impl.EditForm;
 import dev.tenacity.ui.sidegui.forms.impl.SaveForm;
-import dev.tenacity.ui.sidegui.forms.impl.UploadForm;
 import dev.tenacity.ui.sidegui.panels.Panel;
 import dev.tenacity.ui.sidegui.panels.configpanel.ConfigPanel;
 import dev.tenacity.ui.sidegui.panels.infopanel.InfoPanel;
@@ -73,10 +71,6 @@ public class SideGUI implements Screen {
         }
         if (forms == null) {
             forms = new HashMap<>();
-            forms.put("Upload Script", new UploadForm("Script"));
-            forms.put("Upload Config", new UploadForm("Config"));
-            forms.put("Edit Script", new EditForm("Script"));
-            forms.put("Edit Config", new EditForm("Config"));
             forms.put("Save Config", new SaveForm());
         }
 
@@ -209,9 +203,7 @@ public class SideGUI implements Screen {
 
         }
 
-        if (!Tenacity.INSTANCE.getCloudDataManager().isRefreshing()) {
-            tooltips.forEach(tooltip -> tooltip.drawScreen(mouseX, mouseY));
-        }
+        tooltips.forEach(tooltip -> tooltip.drawScreen(mouseX, mouseY));
 
     }
 

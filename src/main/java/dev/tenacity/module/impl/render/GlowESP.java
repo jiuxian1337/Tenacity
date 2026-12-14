@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.utils.tuples.Pair;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.game.WorldEvent;
@@ -93,7 +95,7 @@ public class GlowESP extends Module {
 
     private static final List<Framebuffer> framebufferList = new ArrayList<>();
 
-    @Override
+    @EventTarget
     public void onWorldEvent(WorldEvent event) {
         entityColorMap.clear();
     }
@@ -110,7 +112,7 @@ public class GlowESP extends Module {
         outlineFrameBuffer = RenderUtil.createFrameBuffer(outlineFrameBuffer);
     }
 
-    @Override
+    @EventTarget
     public void onRenderChestEvent(RenderChestEvent e) {
         if (validEntities.getSetting("Chests").isEnabled() && framebuffer != null) {
             framebuffer.bindFramebuffer(false);
@@ -127,9 +129,9 @@ public class GlowESP extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRenderModelEvent(RenderModelEvent e) {
-        if (e.isPost() && framebuffer != null) {
+        if (e.getType() == EventType.POST && framebuffer != null) {
             if (!entities.contains(e.getEntity())) return;
             framebuffer.bindFramebuffer(false);
             chamsShader.init();
@@ -155,7 +157,7 @@ public class GlowESP extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRender2DEvent(Render2DEvent e) {
         createFrameBuffers();
         collectEntities();

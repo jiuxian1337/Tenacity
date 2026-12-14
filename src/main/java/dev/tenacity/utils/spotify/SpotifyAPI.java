@@ -22,6 +22,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
 interface SpotifyCallBack {
@@ -101,9 +102,10 @@ public class SpotifyAPI implements Utils {
                             final String messageSuccess = context.getRequestURI().getQuery().contains("code")
                                     ? "Successfully authorized.\nYou can now close this window, have fun on Tenacity!"
                                     : "Unable to Authorize client, re-toggle the module.";
-                            context.sendResponseHeaders(200, messageSuccess.length());
+                            final byte[] messageBytes = messageSuccess.getBytes(StandardCharsets.UTF_8);
+                            context.sendResponseHeaders(200, messageBytes.length);
                             OutputStream out = context.getResponseBody();
-                            out.write(messageSuccess.getBytes());
+                            out.write(messageBytes);
                             out.close();
                             callbackServer.stop(0);
                         });

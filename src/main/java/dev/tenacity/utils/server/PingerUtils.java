@@ -1,7 +1,7 @@
 package dev.tenacity.utils.server;
 
 import dev.tenacity.Tenacity;
-import dev.tenacity.event.ListenerAdapter;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.game.TickEvent;
 import dev.tenacity.utils.Utils;
 import lombok.Getter;
@@ -14,7 +14,7 @@ import java.net.UnknownHostException;
 import java.util.HashMap;
 import java.util.Map;
 
-public class PingerUtils extends ListenerAdapter implements Utils {
+public class PingerUtils implements Utils {
 
     public static long SERVER_UPDATE_TIME = 30000;
 
@@ -25,7 +25,7 @@ public class PingerUtils extends ListenerAdapter implements Utils {
     @Getter
     private Long serverPing;
 
-    @Override
+    @EventTarget
     public void onTickEvent(TickEvent event) {
         updateManually(Minecraft.getMinecraft().getCurrentServerData());
     }
@@ -35,7 +35,7 @@ public class PingerUtils extends ListenerAdapter implements Utils {
         this.serverUpdateTime = new HashMap<>();
         this.serverUpdateStatus = new HashMap<>();
         this.serverPing = null;
-        Tenacity.INSTANCE.getEventProtocol().register(this);
+        Tenacity.INSTANCE.getEventManager().register(this);
     }
 
     public static String getPing() {

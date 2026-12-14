@@ -115,23 +115,21 @@ public class LoginPanel extends Panel {
             actionButton.setClickAction(() -> {
                 switch (actionButton.getName()) {
                     case "Login":
-                        Tenacity.INSTANCE.getAltManager().getUtils().login(textFields.get(0), textFields.get(1));
+                        Tenacity.INSTANCE.getAltManager().getUtils().login(textFields.get(0));
                         resetTextFields();
                         Tenacity.INSTANCE.getAltManager().getAltPanel().refreshAlts();
                         break;
                     case "Add":
                         TextField username = textFields.get(0);
                         String email = username.getText();
-                        String password = textFields.get(1).getText();
 
                         if (email.contains(":")) {
                             String[] split = email.split(":");
                             if (split.length != 2) return;
                             email = split[0];
-                            password = split[1];
                         }
 
-                        Alt alt = new Alt(email, password);
+                        Alt alt = new Alt(email, "");
                         resetTextFields();
                         AltManagerUtils.getAlts().add(alt);
                         Tenacity.INSTANCE.getAltManager().getAltPanel().refreshAlts();
@@ -177,17 +175,7 @@ public class LoginPanel extends Panel {
         actionButtons.forEach(actionButton -> actionButton.mouseClicked(mouseX, mouseY, button));
 
         if (hoveringMicrosoft && button == 0) {
-            TextField username = textFields.get(0);
-            String email = username.getText();
-            String password = textFields.get(1).getText();
-            if (email.contains(":")) {
-                String[] split = email.split(":");
-                if (split.length != 2) return;
-                email = split[0];
-                password = split[1];
-            }
-
-            Tenacity.INSTANCE.getAltManager().getUtils().microsoftLoginAsync(email, password);
+            Tenacity.INSTANCE.getAltManager().getUtils().microsoftLoginAsync();
             resetTextFields();
         }
 

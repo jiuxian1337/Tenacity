@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.utils.tuples.Pair;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.event.impl.render.Render3DEvent;
@@ -34,9 +36,9 @@ public class JumpCircle extends Module {
     private final List<Circle> circles = new ArrayList<>();
     private final List<Circle> toRemove = new ArrayList<>();
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
-        if (event.isPre()) {
+        if (event.getType() == EventType.PRE) {
             if (!event.isOnGround()) {
                 inAir = true;
             } else if (event.isOnGround() && inAir) {
@@ -46,7 +48,7 @@ public class JumpCircle extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRender3DEvent(Render3DEvent event) {
         for (Circle circle : circles) {
             circle.drawCircle();

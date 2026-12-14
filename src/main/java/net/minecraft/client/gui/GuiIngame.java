@@ -5,7 +5,6 @@ import com.google.common.collect.Lists;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.network.PacketReceiveEvent;
 import dev.tenacity.event.impl.render.PreRenderEvent;
-import dev.tenacity.intent.api.account.IntentAccount;
 import dev.tenacity.module.impl.render.*;
 import dev.tenacity.utils.player.ChatUtil;
 import dev.tenacity.utils.render.ColorUtil;
@@ -189,14 +188,14 @@ public class GuiIngame extends Gui implements Utils {
             }
         }
 
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(new PreRenderEvent());
+        Tenacity.INSTANCE.getEventManager().call(new PreRenderEvent());
 
 
         PostProcessing postProcessing = (PostProcessing) Tenacity.INSTANCE.getModuleCollection().get(PostProcessing.class);
         postProcessing.blurScreen();
 
 
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(new Render2DEvent(scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight()));
+        Tenacity.INSTANCE.getEventManager().call(new Render2DEvent(scaledresolution.getScaledWidth(), scaledresolution.getScaledHeight()));
         NotificationsMod notif = Tenacity.INSTANCE.getModuleCollection().getModule(NotificationsMod.class);
         if (notif.isEnabled()) {
             notif.render();
@@ -374,12 +373,10 @@ public class GuiIngame extends Gui implements Utils {
         GlStateManager.disableAlpha();
         GlStateManager.pushMatrix();
         GlStateManager.translate(0.0F, (float) (j - 48), 0.0F);
-        IRC.filter = true;
         this.mc.mcProfiler.startSection("chat");
         this.persistantChatGUI.drawChat(this.updateCounter);
         this.mc.mcProfiler.endSection();
         GlStateManager.popMatrix();
-        IRC.filter = false;
         scoreobjective1 = scoreboard.getObjectiveInDisplaySlot(0);
 
         if (this.mc.gameSettings.keyBindPlayerList.isKeyDown() && (!this.mc.isIntegratedServerRunning() || this.mc.thePlayer.sendQueue.getPlayerInfoMap().size() > 1 || scoreobjective1 != null)) {

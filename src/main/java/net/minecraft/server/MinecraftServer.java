@@ -452,7 +452,7 @@ public abstract class MinecraftServer implements Runnable, ICommandSender, IThre
         if (!this.worldIsBeingDeleted)
         {
             logger.info("Stopping server");
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(new GameCloseEvent());
+            Tenacity.INSTANCE.getEventManager().call(new GameCloseEvent());
 
             if (this.getNetworkSystem() != null)
             {

@@ -1,5 +1,7 @@
 package dev.tenacity.utils.render;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.game.RenderTickEvent;
 import dev.tenacity.event.impl.game.TickEvent;
@@ -72,9 +74,9 @@ public class EntityCulling extends Module {
     }
 
 
-    @Override
+    @EventTarget
     public void onRendererLivingEntityEvent(RendererLivingEntityEvent e) {
-        if (e.isPost() || !shouldPerformCulling) return;
+        if (e.getType() == EventType.POST || !shouldPerformCulling) return;
 
         //#if MC==10809
         EntityLivingBase entity = e.getEntity();
@@ -89,7 +91,7 @@ public class EntityCulling extends Module {
         }
 
         if (checkEntity(entity)) {
-            e.cancel();
+            e.setCancelled(true);
             if (!canRenderName(entity)) {
                 return;
             }
@@ -115,7 +117,7 @@ public class EntityCulling extends Module {
         //$$ EntityLivingBase entity = event.getEntity();
         //#endif
         if (/*(entity instanceof EntityArmorStand) ||*/ (entity.isInvisible() && entity instanceof EntityPlayer)) {
-            e.cancel();
+            e.setCancelled(true);
         }
 
         if (EntityCulling.shouldPerformCulling) {
@@ -124,18 +126,18 @@ public class EntityCulling extends Module {
             switch (cullingMode.getMode()) {
                 case "Grouped":
                     if (entityDistance > entityCullingDis.getValue()) {
-                        e.cancel();
+                        e.setCancelled(true);
                     }
                     break;
                 case "Custom":
                     if (entity instanceof IMob && entityDistance > mobCullingDis.getValue()) {
-                        e.cancel();
+                        e.setCancelled(true);
                         //passive entity render distance
                     } else if ((entity instanceof EntityAnimal || entity instanceof EntityAmbientCreature || entity instanceof EntityWaterMob) && entityDistance > passiveCullingDis.getValue()) {
-                        e.cancel();
+                        e.setCancelled(true);
                         //player entity render distance
                     } else if (entity instanceof EntityPlayer && entityDistance > playerCullingDis.getValue()) {
-                        e.cancel();
+                        e.setCancelled(true);
                     }
                     break;
             }
@@ -143,9 +145,9 @@ public class EntityCulling extends Module {
     }
 
 
-    @Override
+    @EventTarget
     public void onRenderTickEvent(RenderTickEvent e) {
-        if (e.isPre()) {
+        if (e.getType() == EventType.PRE) {
             mc.addScheduledTask(this::check);
         }
     }
@@ -183,9 +185,9 @@ public class EntityCulling extends Module {
         //#endif
     }
 
-    @Override
+    @EventTarget
     public void onTickEvent(TickEvent e) {
-        if (e.isPost() || this.destroyTimer++ < 120) {
+        if (e.getType() == EventType.POST || this.destroyTimer++ < 120) {
             return;
         }
 

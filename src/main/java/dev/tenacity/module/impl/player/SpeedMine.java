@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.player;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.network.PacketSendEvent;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
@@ -25,9 +27,9 @@ public class SpeedMine extends Module {
         this.addSettings(speed);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
-        if (e.isPre()) {
+        if (e.getType() == EventType.PRE) {
             mc.playerController.blockHitDelay = 0;
             if (pos != null && boost) {
                 IBlockState blockState = mc.theWorld.getBlockState(pos);
@@ -55,7 +57,7 @@ public class SpeedMine extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onPacketSendEvent(PacketSendEvent e) {
         if (e.getPacket() instanceof C07PacketPlayerDigging) {
             C07PacketPlayerDigging packet = (C07PacketPlayerDigging) e.getPacket();

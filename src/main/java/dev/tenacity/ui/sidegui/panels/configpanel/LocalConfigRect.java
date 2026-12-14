@@ -2,12 +2,9 @@ package dev.tenacity.ui.sidegui.panels.configpanel;
 
 import dev.tenacity.Tenacity;
 import dev.tenacity.config.LocalConfig;
-import dev.tenacity.intent.cloud.CloudUtils;
 import dev.tenacity.ui.Screen;
 import dev.tenacity.ui.notifications.NotificationManager;
 import dev.tenacity.ui.notifications.NotificationType;
-import dev.tenacity.ui.sidegui.forms.Form;
-import dev.tenacity.ui.sidegui.utils.CloudDataUtils;
 import dev.tenacity.ui.sidegui.utils.IconButton;
 import dev.tenacity.utils.font.FontUtil;
 import dev.tenacity.utils.misc.FileUtils;
@@ -30,13 +27,13 @@ import java.util.List;
 @Setter
 @Getter
 public class LocalConfigRect implements Screen {
+
     private float x, y, width, height, alpha;
     private Color accentColor;
     private boolean clickable = true;
 
     @Getter
     private BasicFileAttributes bfa = null;
-
 
     private final List<IconButton> buttons = new ArrayList<>();
 
@@ -46,7 +43,6 @@ public class LocalConfigRect implements Screen {
         this.config = config;
         buttons.add(new IconButton(FontUtil.LOAD, "Load this config"));
         buttons.add(new IconButton(FontUtil.SAVE, "Update this config"));
-        buttons.add(new IconButton(FontUtil.UPLOAD, "Upload this config"));
         buttons.add(new IconButton(FontUtil.TRASH, "Delete this config"));
 
         try {
@@ -55,7 +51,6 @@ public class LocalConfigRect implements Screen {
             e.printStackTrace();
         }
     }
-
 
     @Override
     public void initGui() {
@@ -74,14 +69,14 @@ public class LocalConfigRect implements Screen {
         tenacityBoldFont26.drawString(config.getName(), x + 3, y + 3, textColor);
 
         if (bfa != null) {
-            tenacityFont16.drawString(CloudDataUtils.getLastEditedTime(String.valueOf(bfa.lastModifiedTime().toMillis() / 1000)),
+            tenacityFont16.drawString(getLastEditedTime(bfa.lastModifiedTime().toMillis()),
                     x + 4, y + 2.5f + tenacityBoldFont32.getHeight(),
                     ColorUtil.applyOpacity(textColor, .5f));
         }
 
-        int seperationX = 0;
+        int separationX = 0;
         for (IconButton button : buttons) {
-            button.setX(x + width - (button.getWidth() + 4 + seperationX));
+            button.setX(x + width - (button.getWidth() + 4 + separationX));
             button.setY(y + height - (button.getHeight() + 4));
             button.setAlpha(alpha);
             button.setIconFont(iconFont20);
@@ -105,7 +100,7 @@ public class LocalConfigRect implements Screen {
                             if (Tenacity.INSTANCE.getConfigManager().loadConfig(loadData, false)) {
                                 NotificationManager.post(NotificationType.SUCCESS, "Success", "Config loaded successfully!");
                             } else {
-                                NotificationManager.post(NotificationType.WARNING, "Error", "The online config did not load successfully!");
+                                NotificationManager.post(NotificationType.WARNING, "Error", "The config did not load successfully!");
                             }
                         });
                         break;
@@ -114,7 +109,7 @@ public class LocalConfigRect implements Screen {
                             String saveData = Tenacity.INSTANCE.getConfigManager().serialize();
 
                             if (Tenacity.INSTANCE.getConfigManager().saveConfig(config.getName(), saveData)) {
-                                NotificationManager.post(NotificationType.SUCCESS, "Success", "Config update successfully!");
+                                NotificationManager.post(NotificationType.SUCCESS, "Success", "Config updated successfully!");
                             } else {
                                 NotificationManager.post(NotificationType.WARNING, "Error", "The config did not update successfully!");
                             }
@@ -123,25 +118,12 @@ public class LocalConfigRect implements Screen {
                             Tenacity.INSTANCE.getSideGui().getConfigPanel().setRefresh(true);
                         });
                         break;
-                    case FontUtil.UPLOAD:
-                        Form uploadForm = Tenacity.INSTANCE.getSideGui().displayForm("Upload Config");
-                        uploadForm.setTriUploadAction((name, description, server) -> {
-                            Multithreading.runAsync(() -> {
-                                String fileData = FileUtils.readFile(config.getFile());
-                                CloudUtils.postOnlineConfig(name, description, server, fileData);
-                                Tenacity.INSTANCE.getCloudDataManager().refreshData();
-                            });
-                        });
-                        break;
                 }
             });
 
-
             button.drawScreen(mouseX, mouseY);
-            seperationX += 8 + button.getWidth();
+            separationX += 8 + button.getWidth();
         }
-
-
     }
 
     @Override
@@ -149,7 +131,6 @@ public class LocalConfigRect implements Screen {
         if (clickable) {
             buttons.forEach(button1 -> button1.mouseClicked(mouseX, mouseY, button));
         }
-
     }
 
     @Override
@@ -157,8 +138,7 @@ public class LocalConfigRect implements Screen {
 
     }
 
-    public String getCurrentTimeStamp(Date date) {
-        SimpleDateFormat sdfDate = new SimpleDateFormat("MM/dd/yyyy");
-        return sdfDate.format(date);
+    private String getLastEditedTime(long millis) {
+        return new SimpleDateFormat("MM/dd/yyyy").format(new Date(millis));
     }
 }

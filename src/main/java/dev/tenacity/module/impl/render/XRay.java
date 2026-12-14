@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.player.PlayerMoveUpdateEvent;
 import dev.tenacity.module.Category;
 import dev.tenacity.module.Module;
@@ -53,7 +54,7 @@ public class XRay extends Module {
         addSettings(ores, opacity, bypass);
     }
 
-    @Override
+    @EventTarget
     public void onPlayerMoveUpdateEvent(PlayerMoveUpdateEvent e) {
         if (bypass.isEnabled() && !mc.isSingleplayer()) {
             if (updateTimer.hasTimeElapsed(2000)) {

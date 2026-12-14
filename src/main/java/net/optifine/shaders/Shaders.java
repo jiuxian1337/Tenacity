@@ -510,7 +510,7 @@ public class Shaders
         {
             try
             {
-                FileReader filereader = new FileReader(configFile);
+                FileReader filereader = new FileReader(configFile, Charsets.UTF_8);
                 shadersConfig.load((Reader)filereader);
                 filereader.close();
             }
@@ -653,7 +653,7 @@ public class Shaders
 
         try
         {
-            FileWriter filewriter = new FileWriter(configFile);
+            FileWriter filewriter = new FileWriter(configFile, Charsets.UTF_8);
             shadersConfig.store((Writer)filewriter, (String)null);
             filewriter.close();
         }
@@ -3092,7 +3092,7 @@ public class Shaders
 
     private static Reader getShaderReader(String filename)
     {
-        return new InputStreamReader(shaderPack.getResourceAsStream(filename));
+        return new InputStreamReader(shaderPack.getResourceAsStream(filename), Charsets.UTF_8);
     }
 
     public static void saveShader(String filename, String code)
@@ -3520,7 +3520,7 @@ public class Shaders
 
         try
         {
-            bufferedreader = new BufferedReader(new InputStreamReader(shaderPack.getResourceAsStream("/mc_Entity_x.txt")));
+            bufferedreader = new BufferedReader(new InputStreamReader(shaderPack.getResourceAsStream("/mc_Entity_x.txt"), Charsets.UTF_8));
         }
         catch (Exception var8)
         {

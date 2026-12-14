@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.movement;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.network.PacketReceiveEvent;
 import dev.tenacity.event.impl.player.MotionEvent;
@@ -15,7 +17,6 @@ import dev.tenacity.ui.notifications.NotificationManager;
 import dev.tenacity.ui.notifications.NotificationType;
 import dev.tenacity.utils.misc.MathUtils;
 import dev.tenacity.utils.player.MovementUtils;
-import dev.tenacity.utils.player.RotationUtils;
 import dev.tenacity.utils.server.PacketUtils;
 import dev.tenacity.utils.time.TimerUtil;
 import net.minecraft.init.Blocks;
@@ -58,7 +59,7 @@ public final class Speed extends Module {
         this.addSettings(mode, vanillaSpeed, watchdogMode, verusMode, viperMode, autoDisable, groundSpeed, timer);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
         this.setSuffix(mode.getMode());
         if (setTimer) {
@@ -74,7 +75,7 @@ public final class Speed extends Module {
                     case "Hop":
                     case "Low Hop":
                     case "Dev":
-                        if (e.isPre()) {
+                        if (e.getType() == EventType.PRE) {
                             if (MovementUtils.isMoving() && mc.thePlayer.fallDistance < 1) {
                                 if (mc.thePlayer.onGround) {
                                     mc.thePlayer.jump();
@@ -85,7 +86,7 @@ public final class Speed extends Module {
                 }
                 break;
             case "Heatseeker":
-                if (e.isPre()) {
+                if (e.getType() == EventType.PRE) {
                     if (mc.thePlayer.onGround) {
                         if (timerUtil.hasTimeElapsed(300, true)) {
                             strafe = !strafe;
@@ -97,7 +98,7 @@ public final class Speed extends Module {
                 }
                 break;
             case "Mineland":
-                if (e.isPre()) {
+                if (e.getType() == EventType.PRE) {
                     stage++;
                     if (stage == 1)
                         mc.thePlayer.motionY = 0.2;
@@ -110,7 +111,7 @@ public final class Speed extends Module {
                 }
                 break;
             case "Vulcan":
-                if (e.isPre()) {
+                if (e.getType() == EventType.PRE) {
                     if (mc.thePlayer.onGround) {
                         if (MovementUtils.isMoving()) {
                             mc.thePlayer.jump();
@@ -125,7 +126,7 @@ public final class Speed extends Module {
                 }
                 break;
             case "Zonecraft":
-                if (e.isPre()) {
+                if (e.getType() == EventType.PRE) {
                     if (mc.thePlayer.onGround) {
                         mc.thePlayer.jump();
                         MovementUtils.setSpeed(MovementUtils.getBaseMoveSpeed() * 1.8);
@@ -181,7 +182,7 @@ public final class Speed extends Module {
             case "Verus":
                 switch (verusMode.getMode()) {
                     case "Low":
-                        if (e.isPre()) {
+                        if (e.getType() == EventType.PRE) {
                             if (MovementUtils.isMoving()) {
                                 if (mc.thePlayer.onGround) {
                                     mc.thePlayer.jump();
@@ -199,7 +200,7 @@ public final class Speed extends Module {
                         }
                         break;
                     case "Normal":
-                        if (e.isPre()) {
+                        if (e.getType() == EventType.PRE) {
                             if(MovementUtils.isMoving()) {
                                 if (mc.thePlayer.onGround) {
                                     mc.thePlayer.jump();
@@ -230,7 +231,7 @@ public final class Speed extends Module {
                 MovementUtils.setSpeed(MovementUtils.getBaseMoveSpeed() * 1.2);
                 break;
             case "Strafe":
-                if (e.isPre() && MovementUtils.isMoving()) {
+                if (e.getType() == EventType.PRE && MovementUtils.isMoving()) {
                     if (mc.thePlayer.onGround) {
                         mc.thePlayer.jump();
                     } else {
@@ -242,7 +243,7 @@ public final class Speed extends Module {
 
     }
 
-    @Override
+    @EventTarget
     public void onMoveEvent(MoveEvent e) {
         if (mode.is("Watchdog")) {
             switch (watchdogMode.getMode()) {
@@ -270,7 +271,7 @@ public final class Speed extends Module {
         TargetStrafe.strafe(e);
     }
 
-    @Override
+    @EventTarget
     public void onPlayerMoveUpdateEvent(PlayerMoveUpdateEvent e) {
         if (mode.is("Watchdog") && (watchdogMode.is("Hop") || watchdogMode.is("Dev") || watchdogMode.is("Low Hop")) && mc.thePlayer.fallDistance < 1 && !mc.thePlayer.isPotionActive(Potion.jump)) {
             if (MovementUtils.isMoving()) {
@@ -307,7 +308,7 @@ public final class Speed extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onPacketReceiveEvent(PacketReceiveEvent e) {
         if (e.getPacket() instanceof S08PacketPlayerPosLook && autoDisable.isEnabled()) {
             NotificationManager.post(NotificationType.WARNING, "Flag Detector",

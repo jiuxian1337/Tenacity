@@ -104,7 +104,7 @@ public class ConfigManager {
 
     public String readConfigData(Path configPath) {
         try {
-            return new String(Files.readAllBytes(configPath));
+            return new String(Files.readAllBytes(configPath), StandardCharsets.UTF_8);
         } catch (IOException e) {
             e.printStackTrace();
             return "";

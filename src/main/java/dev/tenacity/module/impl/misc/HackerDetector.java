@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.misc;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.game.TickEvent;
 import dev.tenacity.hackerdetector.Detection;
 import dev.tenacity.hackerdetector.DetectionManager;
@@ -28,7 +29,7 @@ public class HackerDetector extends Module {
         this.addSettings(detections);
     }
 
-    @Override
+    @EventTarget
     public void onTickEvent(TickEvent event) {
         if(mc.theWorld == null || mc.thePlayer == null) return;
         for(Entity entity : mc.theWorld.getLoadedEntityList()) {

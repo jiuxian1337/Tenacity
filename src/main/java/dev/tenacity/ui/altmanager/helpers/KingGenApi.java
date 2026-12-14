@@ -8,6 +8,7 @@ import dev.tenacity.Tenacity;
 import dev.tenacity.utils.misc.NetworkingUtils;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 
 public class KingGenApi {
 
@@ -23,7 +24,7 @@ public class KingGenApi {
         JsonObject keyObject = new JsonObject();
         keyObject.addProperty("key", key);
         try {
-            Writer writer = new BufferedWriter(new FileWriter(kingAltData));
+            Writer writer = new BufferedWriter(new FileWriter(kingAltData, StandardCharsets.UTF_8));
             gson.toJson(keyObject, writer);
             writer.flush();
             writer.close();
@@ -37,7 +38,7 @@ public class KingGenApi {
         create();
         JsonObject fileContent;
         try {
-            fileContent = JsonParser.parseReader(new FileReader(kingAltData)).getAsJsonObject();
+            fileContent = JsonParser.parseReader(new InputStreamReader(new FileInputStream(kingAltData), StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (FileNotFoundException e) {
             e.printStackTrace();
             return;
@@ -83,7 +84,7 @@ public class KingGenApi {
         create();
         JsonObject fileContent;
         try {
-            fileContent = JsonParser.parseReader(new FileReader(kingAltData)).getAsJsonObject();
+            fileContent = JsonParser.parseReader(new InputStreamReader(new FileInputStream(kingAltData), StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (FileNotFoundException e) {
             return false;
         }
@@ -95,7 +96,7 @@ public class KingGenApi {
         String[] errorResponse = {"error", "error"};
         if (key.isEmpty()) {
             try {
-                Reader reader = new FileReader(kingAltData);
+                Reader reader = new InputStreamReader(new FileInputStream(kingAltData), StandardCharsets.UTF_8);
                 JsonObject fileContent = JsonParser.parseReader(reader).getAsJsonObject();
                 if (fileContent.has("key")) key = fileContent.get("key").getAsString();
                 else return errorResponse;

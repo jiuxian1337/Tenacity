@@ -633,7 +633,7 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient {
 
         ChatReceivedEvent e = new ChatReceivedEvent(packetIn.getType(), packetIn.getChatComponent());
 
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(e);
+        Tenacity.INSTANCE.getEventManager().call(e);
         if (e.isCancelled() || e.message == null) return;
 
         if (packetIn.getType() == 2) {
@@ -780,7 +780,7 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient {
         if (entity != null) {
             if (packetIn.getOpCode() == 21) {
                 this.gameController.getSoundHandler().playSound(new GuardianSound((EntityGuardian) entity));
-            } else {
+            } else if (entity == this.gameController.thePlayer || !this.gameController.thePlayer.inventory.alternativeSlot) {
                 entity.handleStatusUpdate(packetIn.getOpCode());
             }
         }
@@ -882,7 +882,12 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient {
                     packetIn.func_149174_e().animationsToGo = 5;
                 }
 
-                entityplayer.inventoryContainer.putStackInSlot(packetIn.func_149173_d(), packetIn.func_149174_e());
+                try {
+                    packetIn.func_149174_e().realStackSize = entityplayer.inventory.mainInventory[packetIn.func_149173_d() - 36].realStackSize;
+                    entityplayer.inventoryContainer.putStackInSlot(packetIn.func_149173_d(), packetIn.func_149174_e());
+                } catch (Exception exception) {
+                    entityplayer.inventoryContainer.putStackInSlot(packetIn.func_149173_d(), packetIn.func_149174_e());
+                }
             } else if (packetIn.func_149175_c() == entityplayer.openContainer.windowId && (packetIn.func_149175_c() != 0 || !flag)) {
                 entityplayer.openContainer.putStackInSlot(packetIn.func_149173_d(), packetIn.func_149174_e());
             }

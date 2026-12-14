@@ -5,10 +5,13 @@ import dev.tenacity.module.impl.movement.Flight;
 import dev.tenacity.event.impl.player.PlayerMoveUpdateEvent;
 import dev.tenacity.event.impl.player.SafeWalkEvent;
 import dev.tenacity.event.impl.player.StepConfirmEvent;
+import dev.tenacity.event.impl.player.StrafeEvent;
+import dev.tenacity.utils.vector.Vector3d;
 import net.minecraft.block.*;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.block.state.pattern.BlockPattern;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.command.CommandResultStats;
 import net.minecraft.command.ICommandSender;
@@ -33,8 +36,6 @@ import net.minecraft.util.*;
 import net.minecraft.world.Explosion;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
 
 import java.util.List;
 import java.util.Random;
@@ -71,55 +72,42 @@ public abstract class Entity implements ICommandSender {
     public double prevPosY;
     public double prevPosZ;
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public double getPrevPosX() {
         return prevPosX;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public double getPrevPosY() {
         return prevPosY;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public double getPrevPosZ() {
         return prevPosZ;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public double getPosX() {
         return posX;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public double getPosY() {
         return posY;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public double getPosZ() {
         return posZ;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public double getMotionX() {
         return motionX;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public double getMotionY() {
         return motionY;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public double getMotionZ() {
         return motionZ;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isOnGround() {
         return onGround;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isCollidedHorizontally() {
         return isCollidedHorizontally;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isCollidedVertically() {
         return isCollidedVertically;
     }
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isCollided() {
         return isCollided;
     }
@@ -236,6 +224,10 @@ public abstract class Entity implements ICommandSender {
      * The entity's Z coordinate at the previous tick, used to calculate position during rendering routines
      */
     public double lastTickPosZ;
+
+    public double threadDistance;
+
+    public float movementYaw, velocityYaw, lastMovementYaw;
 
     /**
      * How high this entity can step up when running into a block to try to get over it (currently make note the entity
@@ -655,7 +647,7 @@ public abstract class Entity implements ICommandSender {
             double d5 = z;
 
             SafeWalkEvent safeWalkEvent = new SafeWalkEvent();
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(safeWalkEvent);
+            Tenacity.INSTANCE.getEventManager().call(safeWalkEvent);
 
             boolean flag = this.onGround && (this.isSneaking() || safeWalkEvent.isSafe()) && this instanceof EntityPlayer;
 
@@ -805,7 +797,7 @@ public abstract class Entity implements ICommandSender {
                     z = d8;
                     this.setEntityBoundingBox(axisalignedbb3);
                 } else {
-                    Tenacity.INSTANCE.getEventProtocol().handleEvent(new StepConfirmEvent());
+                    Tenacity.INSTANCE.getEventManager().call(new StepConfirmEvent());
                 }
             }
 
@@ -1155,13 +1147,32 @@ public abstract class Entity implements ICommandSender {
     public void moveFlying(float strafe, float forward, float friction) {
         PlayerMoveUpdateEvent playerMovementEvent = new PlayerMoveUpdateEvent(strafe, forward, friction, this.rotationYaw, this.rotationPitch);
         if (this instanceof EntityPlayerSP) {
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(playerMovementEvent);
+            Tenacity.INSTANCE.getEventManager().call(playerMovementEvent);
         }
         if (playerMovementEvent.isCancelled()) return;
 
         strafe = playerMovementEvent.getStrafe();
         forward = playerMovementEvent.getForward();
         friction = playerMovementEvent.getFriction();
+
+        boolean player = this == Minecraft.getMinecraft().thePlayer;
+        float yaw = this.rotationYaw;
+
+        if (player) {
+            final StrafeEvent event = new StrafeEvent(forward, strafe, friction, this.movementYaw);
+
+            Tenacity.INSTANCE.getEventManager().call(event);
+
+            if (event.isCancelled()) {
+                return;
+            }
+
+            forward = event.getForward();
+            strafe = event.getStrafe();
+            friction = event.getFriction();
+            yaw = event.getYaw();
+        }
+
         float f = strafe * strafe + forward * forward;
 
         if (f >= 1.0E-4F) {
@@ -1174,8 +1185,8 @@ public abstract class Entity implements ICommandSender {
             f = friction / f;
             strafe = strafe * f;
             forward = forward * f;
-            float f1 = MathHelper.sin(playerMovementEvent.getYaw() * (float) Math.PI / 180.0F);
-            float f2 = MathHelper.cos(playerMovementEvent.getYaw() * (float) Math.PI / 180.0F);
+            float f1 = MathHelper.sin(yaw * (float) Math.PI / 180.0F);
+            float f2 = MathHelper.cos(yaw * (float) Math.PI / 180.0F);
             this.motionX += strafe * f2 - forward * f1;
             this.motionZ += forward * f2 + strafe * f1;
         }
@@ -1386,6 +1397,14 @@ public abstract class Entity implements ICommandSender {
         return new Vec3(f1 * f2, f3, f * f2);
     }
 
+    public Vec3 getLookCustom(float yaw, float pitch) {
+        return this.getVectorForRotation(pitch, yaw);
+    }
+
+    public Vector3d getCustomPositionVector() {
+        return new Vector3d(posX, posY, posZ);
+    }
+
     public Vec3 getPositionEyes(float partialTicks) {
         if (partialTicks == 1.0F) {
             return new Vec3(this.posX, this.posY + (double) this.getEyeHeight(), this.posZ);
@@ -1404,10 +1423,10 @@ public abstract class Entity implements ICommandSender {
         return this.worldObj.rayTraceBlocks(vec3, vec32, false, false, true);
     }
 
-    public MovingObjectPosition rayTraceScaffoldRotations(double blockReachDistance, float partialTicks, float yaw, float pitch) {
-        Vec3 vec3 = this.getPositionEyes(partialTicks);
-        Vec3 vec31 = this.getVectorForRotation(pitch, yaw);
-        Vec3 vec32 = vec3.addVector(vec31.xCoord * blockReachDistance, vec31.yCoord * blockReachDistance, vec31.zCoord * blockReachDistance);
+    public MovingObjectPosition rayTraceCustom(double blockReachDistance, float yaw, float pitch) {
+        final Vec3 vec3 = this.getPositionEyes(1.0F);
+        final Vec3 vec31 = this.getLookCustom(yaw, pitch);
+        final Vec3 vec32 = vec3.addVector(vec31.xCoord * blockReachDistance, vec31.yCoord * blockReachDistance, vec31.zCoord * blockReachDistance);
         return this.worldObj.rayTraceBlocks(vec3, vec32, false, false, true);
     }
 
@@ -2117,7 +2136,6 @@ public abstract class Entity implements ICommandSender {
     /**
      * Get the name of this object. For players this returns their username
      */
-    @Exclude(Strategy.NAME_REMAPPING)
     public String getName() {
         if (this.hasCustomName()) {
             return this.getCustomNameTag();

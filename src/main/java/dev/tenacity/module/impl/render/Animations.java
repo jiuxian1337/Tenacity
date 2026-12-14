@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
 import dev.tenacity.module.Module;
@@ -23,7 +24,7 @@ public final class Animations extends Module {
         this.addSettings(x, y, size, smallSwing, mode, slowdown, oldDamage);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
         this.setSuffix(mode.getMode());
     }

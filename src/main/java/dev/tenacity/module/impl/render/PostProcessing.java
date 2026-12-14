@@ -34,7 +34,8 @@ public class PostProcessing extends Module {
             new BooleanSetting("TargetHud", true),
             new BooleanSetting("Spotify", true),
             new BooleanSetting("Notifications", false),
-            new BooleanSetting("Keystrokes", false));
+            new BooleanSetting("Keystrokes", false),
+            new BooleanSetting("AutoTool", true));
     private final NumberSetting shadowRadius = new NumberSetting("Bloom Iterations", 3, 8, 1, 1);
     private final NumberSetting shadowOffset = new NumberSetting("Bloom Offset", 1, 10, 1, 1);
 
@@ -94,7 +95,7 @@ public class PostProcessing extends Module {
 
             stencilFramebuffer.framebufferClear();
             stencilFramebuffer.bindFramebuffer(false);
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(new ShaderEvent(false, glowOptions));
+            Tenacity.INSTANCE.getEventManager().call(new ShaderEvent(false, glowOptions));
             stuffToBlur(false);
             stencilFramebuffer.unbindFramebuffer();
 
@@ -109,7 +110,7 @@ public class PostProcessing extends Module {
             stencilFramebuffer.framebufferClear();
             stencilFramebuffer.bindFramebuffer(false);
 
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(new ShaderEvent(true, glowOptions));
+            Tenacity.INSTANCE.getEventManager().call(new ShaderEvent(true, glowOptions));
             stuffToBlur(true);
 
             stencilFramebuffer.unbindFramebuffer();

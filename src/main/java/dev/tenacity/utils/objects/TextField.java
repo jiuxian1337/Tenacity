@@ -309,81 +309,72 @@ public class TextField extends Gui {
 
             return true;
         } else {
-            switch (keyCode) {
-                case Keyboard.KEY_BACK:
+            if (keyCode == Keyboard.KEY_BACK) {
+                if (GuiScreen.isCtrlKeyDown()) {
+                    this.deleteWords(-1);
+                } else {
+                    this.deleteFromCursor(-1);
+                }
+
+                return true;
+            } else if (keyCode == Keyboard.KEY_HOME) {
+                if (GuiScreen.isShiftKeyDown()) {
+                    this.setSelectionPos(0);
+                } else {
+                    this.setCursorPositionZero();
+                }
+
+                return true;
+            } else if (keyCode == Keyboard.KEY_LEFT) {
+                if (GuiScreen.isShiftKeyDown()) {
                     if (GuiScreen.isCtrlKeyDown()) {
-                        this.deleteWords(-1);
+                        this.setSelectionPos(this.getNthWordFromPos(-1, this.getSelectionEnd()));
                     } else {
-                        this.deleteFromCursor(-1);
+                        this.setSelectionPos(this.getSelectionEnd() - 1);
                     }
+                } else if (GuiScreen.isCtrlKeyDown()) {
+                    this.setCursorPosition(this.getNthWordFromCursor(-1));
+                } else {
+                    this.moveCursorBy(-1);
+                }
 
-                    return true;
-
-                case Keyboard.KEY_HOME:
-                    if (GuiScreen.isShiftKeyDown()) {
-                        this.setSelectionPos(0);
-                    } else {
-                        this.setCursorPositionZero();
-                    }
-
-                    return true;
-
-                case Keyboard.KEY_LEFT:
-                    if (GuiScreen.isShiftKeyDown()) {
-                        if (GuiScreen.isCtrlKeyDown()) {
-                            this.setSelectionPos(this.getNthWordFromPos(-1, this.getSelectionEnd()));
-                        } else {
-                            this.setSelectionPos(this.getSelectionEnd() - 1);
-                        }
-                    } else if (GuiScreen.isCtrlKeyDown()) {
-                        this.setCursorPosition(this.getNthWordFromCursor(-1));
-                    } else {
-                        this.moveCursorBy(-1);
-                    }
-
-                    return true;
-
-                case Keyboard.KEY_RIGHT:
-                    if (GuiScreen.isShiftKeyDown()) {
-                        if (GuiScreen.isCtrlKeyDown()) {
-                            this.setSelectionPos(this.getNthWordFromPos(1, this.getSelectionEnd()));
-                        } else {
-                            this.setSelectionPos(this.getSelectionEnd() + 1);
-                        }
-                    } else if (GuiScreen.isCtrlKeyDown()) {
-                        this.setCursorPosition(this.getNthWordFromCursor(1));
-                    } else {
-                        this.moveCursorBy(1);
-                    }
-
-                    return true;
-
-                case Keyboard.KEY_END:
-                    if (GuiScreen.isShiftKeyDown()) {
-                        this.setSelectionPos(this.text.length());
-                    } else {
-                        this.setCursorPositionEnd();
-                    }
-
-                    return true;
-
-                case Keyboard.KEY_DELETE:
+                return true;
+            } else if (keyCode == Keyboard.KEY_RIGHT) {
+                if (GuiScreen.isShiftKeyDown()) {
                     if (GuiScreen.isCtrlKeyDown()) {
-                        this.deleteWords(1);
+                        this.setSelectionPos(this.getNthWordFromPos(1, this.getSelectionEnd()));
                     } else {
-                        this.deleteFromCursor(1);
+                        this.setSelectionPos(this.getSelectionEnd() + 1);
                     }
+                } else if (GuiScreen.isCtrlKeyDown()) {
+                    this.setCursorPosition(this.getNthWordFromCursor(1));
+                } else {
+                    this.moveCursorBy(1);
+                }
 
-                    return true;
+                return true;
+            } else if (keyCode == Keyboard.KEY_END) {
+                if (GuiScreen.isShiftKeyDown()) {
+                    this.setSelectionPos(this.text.length());
+                } else {
+                    this.setCursorPositionEnd();
+                }
 
-                default:
-                    if (ChatAllowedCharacters.isAllowedCharacter(cha)) {
-                        this.writeText(Character.toString(cha));
+                return true;
+            } else if (keyCode == Keyboard.KEY_DELETE) {
+                if (GuiScreen.isCtrlKeyDown()) {
+                    this.deleteWords(1);
+                } else {
+                    this.deleteFromCursor(1);
+                }
 
-                        return true;
-                    } else {
-                        return false;
-                    }
+                return true;
+            } else if (ChatAllowedCharacters.isAllowedCharacter(cha)) {
+                this.writeText(Character.toString(cha));
+
+                return true;
+            } else {
+                return false;
             }
         }
     }

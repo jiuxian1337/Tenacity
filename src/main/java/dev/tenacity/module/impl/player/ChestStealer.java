@@ -1,5 +1,9 @@
 package dev.tenacity.module.impl.player;
 
+import dev.tenacity.utils.rotation.RotationManager;
+import dev.tenacity.utils.rotation.MovementFix;
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.game.WorldEvent;
 import dev.tenacity.event.impl.player.MotionEvent;
@@ -11,8 +15,9 @@ import dev.tenacity.module.settings.ParentAttribute;
 import dev.tenacity.module.settings.impl.BooleanSetting;
 import dev.tenacity.module.settings.impl.NumberSetting;
 import dev.tenacity.utils.font.AbstractFontRenderer;
-import dev.tenacity.utils.player.RotationUtils;
+import dev.tenacity.utils.rotation.RotationUtil;
 import dev.tenacity.utils.time.TimerUtil;
+import dev.tenacity.utils.vector.Vector3d;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiChest;
 import net.minecraft.client.player.inventory.ContainerLocalMenu;
@@ -56,9 +61,9 @@ public class ChestStealer extends Module {
         this.addSettings(delay, aura, auraRange, stealingIndicator, titleCheck, freeLook, reverse, silent, smart);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
-        if (e.isPre()) {
+        if (e.getType() == EventType.PRE) {
             setSuffix(smart.isEnabled() ? "Smart" : null);
             if (invManager == null) invManager = Tenacity.INSTANCE.getModuleCollection().getModule(InvManager.class);
             if (aura.isEnabled()) {
@@ -70,9 +75,7 @@ public class ChestStealer extends Module {
                             if (pos.getBlock() == Blocks.chest && !openedChests.contains(pos)) {
                                 if (mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem(), pos, EnumFacing.UP, new Vec3(pos))) {
                                     mc.thePlayer.swingItem();
-                                    final float[] rotations = RotationUtils.getFacingRotations2(pos.getX(), pos.getY(), pos.getZ());
-                                    e.setRotations(rotations[0], rotations[1]);
-                                    RotationUtils.setVisualRotations(rotations[0], rotations[1]);
+                                    RotationManager.setRotations(RotationUtil.calculate(new Vector3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)), 10, MovementFix.OFF);
                                     openedChests.add(pos);
                                 }
                             }
@@ -123,7 +126,7 @@ public class ChestStealer extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRender2DEvent(Render2DEvent event) {
         if (stealingIndicator.isEnabled() && stealing) {
             ScaledResolution sr = new ScaledResolution(mc);
@@ -156,9 +159,9 @@ public class ChestStealer extends Module {
         return false;
     }
 
-    @Override
+    @EventTarget
     public void onWorldEvent(WorldEvent event) {
-        if (event instanceof WorldEvent.Load) {
+        if (event.isLoad()) {
             openedChests.clear();
         }
     }

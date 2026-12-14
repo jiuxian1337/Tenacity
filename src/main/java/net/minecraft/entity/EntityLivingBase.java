@@ -4,21 +4,20 @@ import com.google.common.base.Predicate;
 import com.google.common.base.Predicates;
 import com.google.common.collect.Maps;
 import dev.tenacity.Tenacity;
-import dev.tenacity.event.impl.player.JumpFixEvent;
+import dev.tenacity.utils.rotation.RotationManager;
+import dev.tenacity.event.impl.player.JumpEvent;
 import dev.tenacity.event.impl.player.LivingDeathEvent;
 import dev.tenacity.module.impl.render.Animations;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.ai.attributes.*;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.passive.EntityAnimal;
-import net.minecraft.entity.passive.EntityTameable;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayer;
@@ -39,8 +38,6 @@ import net.minecraft.scoreboard.Team;
 import net.minecraft.util.*;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
 
 import java.util.*;
 
@@ -63,7 +60,6 @@ public abstract class EntityLivingBase extends Entity {
     public int swingProgressInt;
     public int arrowHitTimer;
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public int getHurtTime() {
         return hurtTime;
     }
@@ -119,29 +115,23 @@ public abstract class EntityLivingBase extends Entity {
      */
     public float rotationPitchHead;
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public float getRotationPitchHead() {
         return rotationPitchHead;
     }
 
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isThePlayer() {
         return this == Minecraft.getMinecraft().thePlayer;
     }
 
-
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isMob() {
         return this instanceof EntityMob;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isAnimal() {
         return this instanceof EntityAnimal;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isVillager() {
         return this instanceof EntityVillager;
     }
@@ -480,7 +470,6 @@ public abstract class EntityLivingBase extends Entity {
     /**
      * Only use is to identify if class is an instance of player for experience dropping
      */
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isPlayer() {
         return false;
     }
@@ -795,7 +784,6 @@ public abstract class EntityLivingBase extends Entity {
         }
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public final float getHealth() {
         return this.dataWatcher.getWatchableObjectFloat(6);
     }
@@ -939,7 +927,7 @@ public abstract class EntityLivingBase extends Entity {
 
         if (entity != null) {
             if (entity instanceof EntityLivingBase) {
-                Tenacity.INSTANCE.getEventProtocol().handleEvent(new LivingDeathEvent(this, cause));
+                Tenacity.INSTANCE.getEventManager().call(new LivingDeathEvent(this, cause));
             }
             entity.onKillEntity(this);
         }
@@ -1031,7 +1019,6 @@ public abstract class EntityLivingBase extends Entity {
     /**
      * returns true if this entity is by a ladder, false otherwise
      */
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isOnLadder() {
         int i = MathHelper.floor_double(this.posX);
         int j = MathHelper.floor_double(this.getEntityBoundingBox().minY);
@@ -1083,7 +1070,6 @@ public abstract class EntityLivingBase extends Entity {
     /**
      * Returns the current armor value as determined by a call to InventoryPlayer.getTotalArmorValue
      */
-    @Exclude(Strategy.NAME_REMAPPING)
     public int getTotalArmorValue() {
         int i = 0;
 
@@ -1180,7 +1166,6 @@ public abstract class EntityLivingBase extends Entity {
         return (EntityLivingBase) (this._combatTracker.func_94550_c() != null ? this._combatTracker.func_94550_c() : (this.attackingPlayer != null ? this.attackingPlayer : (this.entityLivingToAttack != null ? this.entityLivingToAttack : null)));
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public final float getMaxHealth() {
         return (float) this.getEntityAttribute(SharedMonsterAttributes.maxHealth).getAttributeValue();
     }
@@ -1300,13 +1285,11 @@ public abstract class EntityLivingBase extends Entity {
     /**
      * Returns the item that this EntityLiving is holding, if any.
      */
-    @Exclude(Strategy.NAME_REMAPPING)
     public abstract ItemStack getHeldItem();
 
     /**
      * 0: Tool in Hand; 1-4: Armor
      */
-    @Exclude(Strategy.NAME_REMAPPING)
     public abstract ItemStack getEquipmentInSlot(int slotIn);
 
     public abstract ItemStack getCurrentArmor(int slotIn);
@@ -1405,20 +1388,28 @@ public abstract class EntityLivingBase extends Entity {
      * Causes this entity to do an upwards motion (jumping).
      */
     protected void jump() {
-        this.motionY = (double) this.getJumpUpwardsMotion();
+        float jumpMotion = this.getJumpUpwardsMotion();
 
         if (this.isPotionActive(Potion.jump)) {
-            this.motionY += (double) ((float) (this.getActivePotionEffect(Potion.jump).getAmplifier() + 1) * 0.1F);
+            jumpMotion += (float) (this.getActivePotionEffect(Potion.jump).getAmplifier() + 1) * 0.1F;
         }
 
-        if (this.isSprinting()) {
-            JumpFixEvent jumpFixEvent = new JumpFixEvent(this.rotationYaw);
+        if (this == Minecraft.getMinecraft().thePlayer) {
+            final JumpEvent event = new JumpEvent(jumpMotion, this.movementYaw);
+            Tenacity.INSTANCE.getEventManager().call(event);
+            jumpMotion = event.getJumpMotion();
+            this.movementYaw = event.getYaw();
+            this.velocityYaw = event.getYaw();
 
-            if (this instanceof EntityPlayerSP) {
-                Tenacity.INSTANCE.getEventProtocol().handleEvent(jumpFixEvent);
+            if (event.isCancelled()) {
+                return;
             }
+        }
 
-            float f = jumpFixEvent.getYaw() * 0.017453292F;
+        this.motionY = jumpMotion;
+
+        if (this.isSprinting()) {
+            float f = (this == Minecraft.getMinecraft().thePlayer ? this.movementYaw : this.rotationYaw) * 0.017453292F;
             this.motionX -= (double) (MathHelper.sin(f) * 0.2F);
             this.motionZ += (double) (MathHelper.cos(f) * 0.2F);
         }
@@ -1632,6 +1623,12 @@ public abstract class EntityLivingBase extends Entity {
         }
 
         this.onLivingUpdate();
+
+        float yaw = this.rotationYaw;
+        if (this == Minecraft.getMinecraft().thePlayer && RotationManager.rotations != null) {
+            yaw = RotationManager.rotations.x;
+        }
+
         double d0 = this.posX - this.prevPosX;
         double d1 = this.posZ - this.prevPosZ;
         float f = (float) (d0 * d0 + d1 * d1);
@@ -1647,7 +1644,7 @@ public abstract class EntityLivingBase extends Entity {
         }
 
         if (this.swingProgress > 0.0F) {
-            f1 = this.rotationYaw;
+            f1 = yaw;
         }
 
         if (!this.onGround) {
@@ -1697,9 +1694,14 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     protected float updateDistance(float p_110146_1_, float p_110146_2_) {
+        float yaw = this.rotationYaw;
+        if (this == Minecraft.getMinecraft().thePlayer && RotationManager.rotations != null) {
+            yaw = RotationManager.rotations.x;
+        }
+
         float f = MathHelper.wrapAngleTo180_float(p_110146_1_ - this.renderYawOffset);
         this.renderYawOffset += f * 0.3F;
-        float f1 = MathHelper.wrapAngleTo180_float(this.rotationYaw - this.renderYawOffset);
+        float f1 = MathHelper.wrapAngleTo180_float(yaw - this.renderYawOffset);
         boolean flag = f1 < -90.0F || f1 >= 90.0F;
 
         if (f1 < -75.0F) {
@@ -1710,7 +1712,7 @@ public abstract class EntityLivingBase extends Entity {
             f1 = 75.0F;
         }
 
-        this.renderYawOffset = this.rotationYaw - f1;
+        this.renderYawOffset = yaw - f1;
 
         if (f1 * f1 > 2500.0F) {
             this.renderYawOffset += f1 * 0.2F;
@@ -1958,7 +1960,6 @@ public abstract class EntityLivingBase extends Entity {
         this.velocityChanged = this.rand.nextDouble() >= this.getEntityAttribute(SharedMonsterAttributes.knockbackResistance).getAttributeValue();
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public float getRotationYawHead() {
         return this.rotationYawHead;
     }
@@ -1979,7 +1980,6 @@ public abstract class EntityLivingBase extends Entity {
         this.renderYawOffset = offset;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public float getAbsorptionAmount() {
         return this.absorptionAmount;
     }

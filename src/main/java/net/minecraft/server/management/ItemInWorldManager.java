@@ -1,5 +1,6 @@
 package net.minecraft.server.management;
 
+import dev.tenacity.utils.player.Slot;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockChest;
 import net.minecraft.block.material.Material;
@@ -349,7 +350,7 @@ public class ItemInWorldManager
 
             if (itemstack != stack || itemstack != null && (itemstack.stackSize != i || itemstack.getMaxItemUseDuration() > 0 || itemstack.getMetadata() != j))
             {
-                player.inventory.mainInventory[player.inventory.currentItem] = itemstack;
+                player.inventory.mainInventory[Slot.getItemIndex()] = itemstack;
 
                 if (this.isCreative())
                 {
@@ -363,7 +364,7 @@ public class ItemInWorldManager
 
                 if (itemstack.stackSize == 0)
                 {
-                    player.inventory.mainInventory[player.inventory.currentItem] = null;
+                    player.inventory.mainInventory[Slot.getItemIndex()] = null;
                 }
 
                 if (!player.isUsingItem())

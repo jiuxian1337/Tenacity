@@ -1,11 +1,11 @@
 package dev.tenacity.event.impl.player;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.CancellableEvent;
 import net.minecraft.block.Block;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 
-public class BoundingBoxEvent extends Event {
+public class BoundingBoxEvent extends CancellableEvent {
     private final Block block;
     private final BlockPos blockPos;
     private AxisAlignedBB boundingBox;

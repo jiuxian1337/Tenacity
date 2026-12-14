@@ -1,33 +1,39 @@
 package dev.tenacity.event.impl.render;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.Event;
+import dev.tenacity.event.api.EventType;
 import net.minecraft.entity.EntityLivingBase;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
 
-public class RenderModelEvent extends Event.StateEvent {
+public class RenderModelEvent implements Event {
 
+    private EventType type;
     private final EntityLivingBase entity;
     private final Runnable modelRenderer;
     private final Runnable layerRenderer;
 
-    public RenderModelEvent(EntityLivingBase entity, Runnable modelRenderer, Runnable layerRenderer) {
+    public RenderModelEvent(EventType type, EntityLivingBase entity, Runnable modelRenderer, Runnable layerRenderer) {
+        this.type = type;
         this.entity = entity;
         this.modelRenderer = modelRenderer;
         this.layerRenderer = layerRenderer;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
+    public EventType getType() {
+        return type;
+    }
+
+    public void setType(EventType type) {
+        this.type = type;
+    }
+
     public EntityLivingBase getEntity() {
         return entity;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public void drawModel() {
         this.modelRenderer.run();
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public void drawLayers() {
         this.layerRenderer.run();
     }

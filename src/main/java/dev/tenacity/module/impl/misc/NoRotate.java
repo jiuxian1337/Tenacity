@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.misc;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.network.PacketReceiveEvent;
 import dev.tenacity.module.Category;
 import dev.tenacity.module.Module;
@@ -14,7 +15,7 @@ public final class NoRotate extends Module {
     private final ModeSetting mode = new ModeSetting("Mode", "Normal", "Normal", "Cancel");
     private final BooleanSetting fakeUpdate = new BooleanSetting("Fake Update", false);
 
-    @Override
+    @EventTarget
     public void onPacketReceiveEvent(PacketReceiveEvent e) {
         if (mc.thePlayer == null) return;
         if (e.getPacket() instanceof S08PacketPlayerPosLook) {
@@ -25,7 +26,7 @@ public final class NoRotate extends Module {
                     packet.setPitch(mc.thePlayer.rotationPitch);
                     break;
                 case "Cancel":
-                    e.cancel();
+                    e.setCancelled(true);
                     break;
             }
 

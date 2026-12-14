@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.misc;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.player.ChatReceivedEvent;
 import dev.tenacity.module.Category;
@@ -32,7 +33,7 @@ public class Killsults extends Module {
         super("Killsults", Category.MISC, "Insults the player that you just killed");
     }
 
-    @Override
+    @EventTarget
     public void onChatReceivedEvent(ChatReceivedEvent event) {
         String message = StringUtils.stripControlCodes(event.message.getUnformattedText());
         if (!message.contains(":") && (

@@ -12,6 +12,7 @@ import net.optifine.shaders.uniform.UniformType;
 import net.optifine.util.StrUtils;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -140,7 +141,7 @@ public class ShaderPackParser
             }
             else
             {
-                ByteArrayInputStream bytearrayinputstream = new ByteArrayInputStream(s.getBytes());
+                ByteArrayInputStream bytearrayinputstream = new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8));
                 String[] astring = Config.readLines((InputStream)bytearrayinputstream);
                 return astring;
             }

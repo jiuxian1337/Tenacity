@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.combat;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.network.PacketSendEvent;
 import dev.tenacity.event.impl.player.MotionEvent;
@@ -35,11 +37,11 @@ public final class Criticals extends Module {
         this.addSettings(mode, watchdogMode, delay);
     }
 
-    @Override
+    @EventTarget
     public void onPacketSendEvent(PacketSendEvent e) {
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
         this.setSuffix(mode.getMode());
         switch (mode.getMode()) {
@@ -53,7 +55,7 @@ public final class Criticals extends Module {
                         }
                     }
                 }
-                if (e.isPre() && watchdogMode.is("Edit") && !Tenacity.INSTANCE.isEnabled(Flight.class) && !Step.isStepping && KillAura.attacking) {
+                if (e.getType() == EventType.PRE && watchdogMode.is("Edit") && !Tenacity.INSTANCE.isEnabled(Flight.class) && !Step.isStepping && KillAura.attacking) {
                     if (e.isOnGround()) {
                         groundTicks++;
                         if(groundTicks > 2) {

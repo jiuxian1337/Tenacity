@@ -5,18 +5,13 @@ import dev.tenacity.module.impl.render.HUDMod;
 import dev.tenacity.ui.Screen;
 import dev.tenacity.ui.sidegui.utils.CarouselButtons;
 import dev.tenacity.ui.sidegui.utils.DropdownObject;
-import dev.tenacity.ui.sidegui.utils.IconButton;
 import dev.tenacity.utils.animations.Animation;
 import dev.tenacity.utils.animations.Direction;
 import dev.tenacity.utils.animations.impl.DecelerateAnimation;
-import dev.tenacity.utils.font.FontUtil;
 import dev.tenacity.utils.misc.MathUtils;
-import dev.tenacity.utils.misc.Multithreading;
 import dev.tenacity.utils.objects.TextField;
 import dev.tenacity.utils.render.ColorUtil;
-import dev.tenacity.utils.render.RenderUtil;
 import dev.tenacity.utils.render.RoundedUtil;
-import dev.tenacity.utils.time.TimerUtil;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.gui.Gui;
@@ -36,8 +31,6 @@ public class SideGUIHotbar implements Screen {
     @Getter
     private final CarouselButtons carouselButtons = new CarouselButtons("Scripts", "Configs", "Info");
 
-    private final IconButton refreshButton = new IconButton(FontUtil.REFRESH, "Refresh all of the cloud and local data");
-
     @Getter
     @Setter
     private String currentPanel;
@@ -46,7 +39,6 @@ public class SideGUIHotbar implements Screen {
     public void initGui() {
         currentPanel = carouselButtons.getCurrentButton();
     }
-    int ticks = 0;
 
     @Override
     public void keyTyped(char typedChar, int keyCode) {
@@ -55,21 +47,14 @@ public class SideGUIHotbar implements Screen {
         }
     }
 
-    private final TimerUtil refreshTimer = new TimerUtil();
-    private final Animation refreshText = new DecelerateAnimation(250, 1);
-
     @Override
     public void drawScreen(int mouseX, int mouseY) {
-        if (Tenacity.INSTANCE.getCloudDataManager().isRefreshing()) {
-            refreshTimer.reset();
-        }
         boolean searching = searchField.isFocused() || !searchField.getText().equals("");
 
         RoundedUtil.drawRound(x + .625f, y + .625f, width - 1.25f, height - 1.25f, 5, ColorUtil.tripleColor(25, alpha));
         Gui.drawRect2(x, y + height - 4, width, 4, ColorUtil.tripleColor(25, alpha * alpha * alpha).getRGB());
 
         Color textColor = ColorUtil.applyOpacity(Color.WHITE, alpha);
-
 
         tenacityBoldFont32.drawString("Tenacity", x + 9.5f, y + tenacityBoldFont32.getMiddleOfBox(height), textColor);
         tenacityFont18.drawString(Tenacity.VERSION, x + 9.5f + tenacityBoldFont32.getStringWidth("Tenacity") - 2,
@@ -85,35 +70,6 @@ public class SideGUIHotbar implements Screen {
         carouselButtons.setX(x + width / 2f - carouselButtons.getTotalWidth() / 2f);
         carouselButtons.setY(y + height / 2f - carouselButtons.getRectHeight() / 2f);
         carouselButtons.drawScreen(mouseX, mouseY);
-
-
-        if(!searching) {
-            refreshText.setDirection(refreshTimer.getTime() > 12000 ? Direction.BACKWARDS : Direction.FORWARDS);
-
-            tenacityFont14.drawString(String.valueOf(Math.round(refreshTimer.getTime() / 1000f)), refreshButton.getX() - 15,
-                    y + tenacityFont14.getMiddleOfBox(height), ColorUtil.applyOpacity(-1, refreshText.getOutput().floatValue()));
-
-            refreshButton.setAlpha(carouselAlpha);
-            refreshButton.setX(carouselButtons.getX() - (refreshButton.getWidth() + 10));
-            refreshButton.setY(carouselButtons.getY() + 1 + carouselButtons.getRectHeight() / 2f - refreshButton.getHeight() / 2f);
-            refreshButton.setAccentColor(Color.WHITE);
-            refreshButton.setIconFont(iconFont20);
-            refreshButton.setClickAction(() -> Multithreading.runAsync(() -> Tenacity.INSTANCE.getCloudDataManager().refreshData()));
-
-            boolean refreshing = Tenacity.INSTANCE.getCloudDataManager().isRefreshing();
-            if (refreshing) {
-                float stringWidth = iconFont20.getStringWidth(FontUtil.REFRESH);
-                RenderUtil.rotateStartReal(refreshButton.getX() + stringWidth / 2f, refreshButton.getY() + iconFont20.getHeight() / 2f - 1,
-                        stringWidth, iconFont20.getHeight(), (System.currentTimeMillis() % 1080) / 3f);
-            }
-
-            refreshButton.drawScreen(mouseX, mouseY);
-
-            if (refreshing) {
-                RenderUtil.rotateEnd();
-            }
-        }
-
 
         searchField.setRadius(5);
         searchField.setFill(ColorUtil.tripleColor(17, alpha));
@@ -151,9 +107,6 @@ public class SideGUIHotbar implements Screen {
             return;
         }
 
-        if (!Tenacity.INSTANCE.getCloudDataManager().isRefreshing() && refreshTimer.hasTimeElapsed(12000)) {
-            refreshButton.mouseClicked(mouseX, mouseY, button);
-        }
         carouselButtons.mouseClicked(mouseX, mouseY, button);
         currentPanel = carouselButtons.getCurrentButton();
     }

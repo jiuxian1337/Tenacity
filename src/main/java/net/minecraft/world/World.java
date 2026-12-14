@@ -7,6 +7,7 @@ import dev.tenacity.viamcp.utils.FixedSoundEngine;
 import net.minecraft.block.*;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.EntityFX;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
@@ -1390,6 +1391,10 @@ public abstract class World implements IBlockAccess {
 
             this.theProfiler.endSection();
             this.theProfiler.startSection("remove");
+
+            if (entity2 != Minecraft.getMinecraft().thePlayer && Minecraft.getMinecraft().thePlayer != null) {
+                entity2.threadDistance = Minecraft.getMinecraft().thePlayer.getDistanceSqToEntity(entity2);
+            }
 
             if (entity2.isDead) {
                 int k1 = entity2.chunkCoordX;

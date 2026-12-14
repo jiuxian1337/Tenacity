@@ -10,6 +10,7 @@ import org.apache.commons.io.IOUtils;
 
 import java.awt.image.BufferedImage;
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
 public class SimpleShaderTexture extends AbstractTexture
@@ -55,7 +56,7 @@ public class SimpleShaderTexture extends AbstractTexture
         if (inputstream != null)
         {
             IMetadataSerializer imetadataserializer = METADATA_SERIALIZER;
-            BufferedReader bufferedreader = new BufferedReader(new InputStreamReader(inputstream));
+            BufferedReader bufferedreader = new BufferedReader(new InputStreamReader(inputstream, StandardCharsets.UTF_8));
             TextureMetadataSection texturemetadatasection1;
 
             try

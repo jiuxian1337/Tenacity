@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.utils.tuples.Pair;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.render.Render2DEvent;
@@ -81,7 +82,7 @@ public class HUDMod extends Module {
     public static float xOffset = 0;
 
 
-    @Override
+    @EventTarget
     public void onShaderEvent(ShaderEvent e) {
         Pair<Color, Color> clientColors = getClientColors();
         String name = Tenacity.NAME;
@@ -99,7 +100,7 @@ public class HUDMod extends Module {
 
 
             String finalName = get(name);
-            String intentInfo = Tenacity.INSTANCE.getIntentAccount().username;
+            String playerName = mc.getSession().getUsername();
             switch (watermarkMode.getMode()) {
                 case "Logo":
                     float WH = 110 / 2f;
@@ -152,14 +153,14 @@ public class HUDMod extends Module {
                 case "Neverlose":
                     CustomFont t18 = tenacityFont18;
                     String str = String.format(" §8|§f %s fps §8|§f %s §8|§f %s",
-                            Minecraft.getDebugFPS(), intentInfo,
+                            Minecraft.getDebugFPS(), playerName,
                             mc.isSingleplayer() || mc.getCurrentServerData() == null ? "singleplayer" : mc.getCurrentServerData().serverIP);
                     name = name.toUpperCase();
                     float nw = neverloseFont.size(22).getStringWidth(name);
                     RoundedUtil.drawRound(4, 4.5F, nw + t18.getStringWidth(str) + 6f, t18.getHeight() + 6, 2, Color.BLACK);
                     break;
                 case "Tenasense":
-                    String text = "§ftena§rsense§f" + " - " + intentInfo + " - " + (mc.isSingleplayer() ? "singleplayer" : mc.getCurrentServerData().serverIP) + " - "
+                    String text = "§ftena§rsense§f" + " - " + playerName + " - " + (mc.isSingleplayer() ? "singleplayer" : mc.getCurrentServerData().serverIP) + " - "
                             + PingerUtils.getPing() + "ms ";
                     float x = 4.5f, y = 4.5f;
 
@@ -169,7 +170,7 @@ public class HUDMod extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRender2DEvent(Render2DEvent e) {
         ScaledResolution sr = new ScaledResolution(mc);
         Pair<Color, Color> clientColors = getClientColors();
@@ -186,7 +187,7 @@ public class HUDMod extends Module {
         version = name.equalsIgnoreCase(Tenacity.NAME);
 
         String finalName = get(name);
-        String intentInfo = Tenacity.INSTANCE.getIntentAccount().username;
+        String playerName = mc.getSession().getUsername();
 
         switch (watermarkMode.getMode()) {
             case "Logo":
@@ -272,7 +273,7 @@ public class HUDMod extends Module {
             case "Neverlose":
                 CustomFont m22 = neverloseFont.size(22), t18 = tenacityFont18;
                 String str = String.format(" §8|§f %s fps §8|§f %s §8|§f %s",
-                        Minecraft.getDebugFPS(), intentInfo,
+                        Minecraft.getDebugFPS(), playerName,
                         mc.isSingleplayer() || mc.getCurrentServerData() == null ? "singleplayer" : mc.getCurrentServerData().serverIP);
                 name = name.toUpperCase();
                 float nw = m22.getStringWidth(name);
@@ -282,7 +283,7 @@ public class HUDMod extends Module {
                 m22.drawString(name, 7, 7.5F, -1);
                 break;
             case "Tenasense":
-                String text = "§ftena§rsense§f" + " - " + intentInfo + " - " + (mc.isSingleplayer() ? "singleplayer" : mc.getCurrentServerData().serverIP) + " - "
+                String text = "§ftena§rsense§f" + " - " + playerName + " - " + (mc.isSingleplayer() ? "singleplayer" : mc.getCurrentServerData().serverIP) + " - "
                         + PingerUtils.getPing() + "ms ";
 
                 float x = 4.5f, y = 4.5f;
@@ -357,8 +358,7 @@ public class HUDMod extends Module {
 
         String text = Tenacity.VERSION + " - " + (customFont.isEnabled() ? "" : "§l") + Tenacity.RELEASE.getName() + "§r";
 
-        text += " | " + Tenacity.INSTANCE.getIntentAccount().username;
-        text += " (" + Tenacity.INSTANCE.getIntentAccount().client_uid + ")";
+        text += " | " + mc.getSession().getUsername();
 
         text = get(text);
 

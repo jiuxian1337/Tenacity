@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.movement;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.network.PacketSendEvent;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.event.impl.player.MoveEvent;
@@ -45,7 +47,7 @@ public final class LongJump extends Module {
     private final List<Packet> packets = new ArrayList<>();
     private int stage;
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
         setSuffix(mode.getMode());
         if(spoofY.isEnabled()) mc.thePlayer.posY = y;
@@ -57,7 +59,7 @@ public final class LongJump extends Module {
                 }
                 break;
             case "Watchdog":
-                if(event.isPre()) {
+                if(event.getType() == EventType.PRE) {
                     switch(watchdogMode.getMode()) {
                         case "Damage":
                             if(mc.thePlayer.onGround) {
@@ -167,11 +169,11 @@ public final class LongJump extends Module {
             ticks++;
     }
 
-    @Override
+    @EventTarget
     public void onPacketSendEvent(PacketSendEvent event) {
     }
 
-    @Override
+    @EventTarget
     public void onMoveEvent(MoveEvent event) {
         if (!damagedBow && mode.is("AGC")) {
             event.setX(0);

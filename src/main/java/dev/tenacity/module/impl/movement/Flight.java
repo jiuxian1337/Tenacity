@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.movement;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.network.PacketReceiveEvent;
 import dev.tenacity.event.impl.network.PacketSendEvent;
 import dev.tenacity.event.impl.player.BoundingBoxEvent;
@@ -92,7 +94,7 @@ public final class Flight extends Module {
         this.addSettings(mode, teleportDelay, teleportLength, motionY, damage, damageMode, speed, speedAmount, timerAmount, horizontalSpeed, verticalSpeed, viewBobbing, antiKick);
     }
 
-    @Override
+    @EventTarget
     public void onMoveEvent(MoveEvent e) {
         switch (mode.getMode()) {
             case "Vanilla":
@@ -120,7 +122,7 @@ public final class Flight extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
         this.setSuffix(mode.getMode());
         if (viewBobbing.isEnabled()) {
@@ -130,7 +132,7 @@ public final class Flight extends Module {
 
         switch (mode.getMode()) {
             case "Watchdog":
-                if (e.isPre()) {
+                if (e.getType() == EventType.PRE) {
                     mc.thePlayer.motionY = 0;
                     stage++;
                     if(stage == 1) {
@@ -145,14 +147,14 @@ public final class Flight extends Module {
                 }
                 break;
             case "Vulcan":
-                if(e.isPre()) {
+                if(e.getType() == EventType.PRE) {
                     mc.thePlayer.motionY = 0;
                     e.setOnGround(true);
                     mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem(), new BlockPos(mc.thePlayer.posX, mc.thePlayer.posY - 2, mc.thePlayer.posZ), EnumFacing.UP, new Vec3(mc.thePlayer.posX, mc.thePlayer.posY - 2, mc.thePlayer.posZ));
                 }
                 break;
             case "Minemora":
-                if(e.isPre()) {
+                if(e.getType() == EventType.PRE) {
                     if(stage < 3) {
                         e.setOnGround(false);
                         if(mc.thePlayer.onGround) {
@@ -171,7 +173,7 @@ public final class Flight extends Module {
                 }
                 break;
             case "Zonecraft":
-                if(e.isPre()) {
+                if(e.getType() == EventType.PRE) {
                     stage++;
                     switch(stage) {
                         case 1:
@@ -185,7 +187,7 @@ public final class Flight extends Module {
                 }
                 break;
             case "Verus":
-                if (e.isPre()) {
+                if (e.getType() == EventType.PRE) {
                     if(!mc.gameSettings.keyBindJump.isKeyDown()) {
                         if (mc.thePlayer.onGround) {
                             mc.thePlayer.motionY = 0.42f;
@@ -226,7 +228,7 @@ public final class Flight extends Module {
 
                     moveSpeed = Math.max(baseSpeed, moveSpeed);
 
-                    if (e.isPre()) {
+                    if (e.getType() == EventType.PRE) {
                         mc.timer.timerSpeed = 1;
                         if (MovementUtils.isMoving())
                             MovementUtils.setSpeed(moveSpeed);
@@ -241,7 +243,7 @@ public final class Flight extends Module {
                 }
                 break;
             case "Slime":
-                if(e.isPre()) {
+                if(e.getType() == EventType.PRE) {
                     stage++;
                     switch (stage) {
                         case 1:
@@ -265,7 +267,7 @@ public final class Flight extends Module {
                 }
                 break;
             case "Custom":
-                if(e.isPre()) {
+                if(e.getType() == EventType.PRE) {
                     stage++;
                     switch(stage) {
                         case 1:
@@ -278,7 +280,7 @@ public final class Flight extends Module {
                 }
                 break;
             case "Packet":
-                if(e.isPre()) {
+                if(e.getType() == EventType.PRE) {
                     mc.thePlayer.motionY = 0;
                     if(MovementUtils.isMoving() && mc.thePlayer.ticksExisted % teleportDelay.getValue().intValue() == 0) {
                         final double x = e.getX() + -Math.sin(Math.toRadians(mc.thePlayer.rotationYaw)) * teleportLength.getValue().intValue();
@@ -291,23 +293,23 @@ public final class Flight extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onUpdateEvent(UpdateEvent event) {
     }
 
-    @Override
+    @EventTarget
     public void onPacketSendEvent(PacketSendEvent event) {
         if(mc.isSingleplayer() || mc.thePlayer == null) return;
         if(mode.is("Slime") && stage > 7 && PacketUtils.isPacketValid(event.getPacket())) {
-            event.cancel();
+            event.setCancelled(true);
             packets.add(event.getPacket());
         }
         if(mode.is("Watchdog") && event.getPacket() instanceof C03PacketPlayer) {
-            event.cancel();
+            event.setCancelled(true);
         }
     }
 
-    @Override
+    @EventTarget
     public void onBoundingBoxEvent(BoundingBoxEvent event) {
         if(mode.is("AirWalk") || mode.is("Verus")) {
             final AxisAlignedBB axisAlignedBB = AxisAlignedBB.fromBounds(-5, -1, -5, 5, 1, 5).offset(event.getBlockPos().getX(), event.getBlockPos().getY(), event.getBlockPos().getZ());
@@ -315,7 +317,7 @@ public final class Flight extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onPacketReceiveEvent(PacketReceiveEvent e) {
         if (e.getPacket() instanceof S08PacketPlayerPosLook && !hasS08) {
             S08PacketPlayerPosLook s08 = (S08PacketPlayerPosLook) e.getPacket();

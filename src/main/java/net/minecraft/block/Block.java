@@ -508,7 +508,7 @@ public class Block
 
         if(collidingEntity == Minecraft.getMinecraft().thePlayer) {
             BoundingBoxEvent boundingBoxEvent = new BoundingBoxEvent(this,pos,axisalignedbb);
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(boundingBoxEvent);
+            Tenacity.INSTANCE.getEventManager().call(boundingBoxEvent);
             axisalignedbb = boundingBoxEvent.getBoundingBox();
         }
 

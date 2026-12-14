@@ -12,6 +12,7 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 public class SimpleResource implements IResource
@@ -64,7 +65,7 @@ public class SimpleResource implements IResource
 
                 try
                 {
-                    bufferedreader = new BufferedReader(new InputStreamReader(this.mcmetaInputStream));
+                    bufferedreader = new BufferedReader(new InputStreamReader(this.mcmetaInputStream, StandardCharsets.UTF_8));
                     this.mcmetaJson = (new JsonParser()).parse((Reader)bufferedreader).getAsJsonObject();
                 }
                 finally

@@ -1,21 +1,16 @@
 package dev.tenacity.ui.sidegui.panels.scriptpanel;
 
 import dev.tenacity.Tenacity;
-import dev.tenacity.intent.cloud.CloudUtils;
 import dev.tenacity.scripting.api.Script;
 import dev.tenacity.ui.Screen;
 import dev.tenacity.ui.sidegui.SideGUI;
-import dev.tenacity.ui.sidegui.forms.Form;
-import dev.tenacity.ui.sidegui.utils.CloudDataUtils;
 import dev.tenacity.ui.sidegui.utils.IconButton;
 import dev.tenacity.ui.sidegui.utils.TooltipObject;
 import dev.tenacity.utils.animations.Animation;
 import dev.tenacity.utils.animations.Direction;
 import dev.tenacity.utils.animations.impl.DecelerateAnimation;
 import dev.tenacity.utils.font.FontUtil;
-import dev.tenacity.utils.misc.FileUtils;
 import dev.tenacity.utils.misc.IOUtils;
-import dev.tenacity.utils.misc.Multithreading;
 import dev.tenacity.utils.render.ColorUtil;
 import dev.tenacity.utils.render.RoundedUtil;
 import lombok.Getter;
@@ -33,13 +28,13 @@ import java.util.List;
 @Getter
 @Setter
 public class LocalScriptRect implements Screen {
+
     private float x, y, width, height, alpha;
     private Color accentColor;
     private boolean clickable = true, compact = false;
 
     private BasicFileAttributes bfa = null;
     private final TooltipObject hoverInformation = new TooltipObject();
-
 
     private final List<IconButton> buttons = new ArrayList<>();
 
@@ -49,7 +44,6 @@ public class LocalScriptRect implements Screen {
     public LocalScriptRect(Script script) {
         this.script = script;
         Tenacity.INSTANCE.getSideGui().addTooltip(hoverInformation);
-        buttons.add(new IconButton(FontUtil.UPLOAD, "Upload this script"));
         buttons.add(new IconButton(FontUtil.TRASH, "Delete this script"));
 
         try {
@@ -58,7 +52,6 @@ public class LocalScriptRect implements Screen {
             e.printStackTrace();
         }
     }
-
 
     @Override
     public void initGui() {
@@ -81,7 +74,7 @@ public class LocalScriptRect implements Screen {
         tenacityFont16.drawString(script.getAuthor(), x + 3, y + yOffset + tenacityBoldFont32.getHeight(), accentColor);
 
         if (bfa != null) {
-            tenacityFont16.drawString(CloudDataUtils.getLastEditedTime(String.valueOf(bfa.lastModifiedTime().toMillis() / 1000)),
+            tenacityFont16.drawString(getLastEditedTime(bfa.lastModifiedTime().toMillis()),
                     x + 5 + tenacityFont16.getStringWidth(script.getAuthor()), y + yOffset + tenacityBoldFont32.getHeight(),
                     ColorUtil.applyOpacity(textColor, .5f));
         }
@@ -96,9 +89,9 @@ public class LocalScriptRect implements Screen {
                     ColorUtil.applyOpacity(textColor.getRGB(), .5f + (.5f * hoverAnimation.getOutput().floatValue())), width - 12, 3);
         }
 
-        int seperationX = 0;
+        int separationX = 0;
         for (IconButton button : buttons) {
-            button.setX(x + width - (button.getWidth() + 4 + seperationX));
+            button.setX(x + width - (button.getWidth() + 4 + separationX));
             button.setY(y + height - (button.getHeight() + 4));
             button.setAlpha(alpha);
             button.setIconFont(iconFont20);
@@ -109,36 +102,16 @@ public class LocalScriptRect implements Screen {
             }
 
             button.setClickAction(() -> {
-
-                switch (button.getIcon()) {
-                    case FontUtil.UPLOAD:
-                        Form uploadForm = Tenacity.INSTANCE.getSideGui().displayForm("Upload Script");
-                        uploadForm.setUploadAction((name, description) -> {
-                            Multithreading.runAsync(() -> {
-                                boolean validScript = Tenacity.INSTANCE.getScriptManager().processScriptData(script.getFile());
-                                if (validScript) {
-                                    String fileData = FileUtils.readFile(script.getFile());
-                                    System.out.println(fileData);
-                                    CloudUtils.postOnlineScript(name, description, fileData);
-                                    Tenacity.INSTANCE.getCloudDataManager().refreshData();
-                                }
-                            });
-                        });
-                        break;
-                    case FontUtil.TRASH:
-                        IOUtils.deleteFile(script.getFile());
-                        Tenacity.INSTANCE.getSideGui().getTooltips().clear();
-                        Tenacity.INSTANCE.getSideGui().getScriptPanel().setRefresh(true);
-                        break;
+                if (FontUtil.TRASH.equals(button.getIcon())) {
+                    IOUtils.deleteFile(script.getFile());
+                    Tenacity.INSTANCE.getSideGui().getTooltips().clear();
+                    Tenacity.INSTANCE.getSideGui().getScriptPanel().setRefresh(true);
                 }
-
             });
 
-
             button.drawScreen(mouseX, mouseY);
-            seperationX += 8 + button.getWidth();
+            separationX += 8 + button.getWidth();
         }
-
 
         if (bfa != null) {
             String formatCode = "§a";
@@ -146,23 +119,19 @@ public class LocalScriptRect implements Screen {
             hoverInformation.setAdditionalInformation(compact ? (formatCode + "Description§r: " + script.getDescription()) : null);
         }
 
-
         boolean hoveringInfo = SideGUI.isHovering(getX() + 3, getY() + getHeight() - (tenacityFont14.getHeight() + 3),
                 iconFont20.getStringWidth(FontUtil.INFO) + 2 + tenacityFont14.getStringWidth("Hover for more information"),
                 tenacityFont14.getHeight() + 3, mouseX, mouseY);
 
         hoverInformation.setHovering(hoveringInfo);
 
-
         Animation hoverAnim = hoverInformation.getFadeInAnimation();
         float additionalAlpha = .65f * hoverAnim.getOutput().floatValue();
 
         iconFont16.drawString(FontUtil.INFO, getX() + 3, getY() + getHeight() - (iconFont16.getHeight() + 3), ColorUtil.applyOpacity(textColor, .35f + additionalAlpha));
 
-
         tenacityFont14.drawString("Hover for more information", getX() + 5 + iconFont16.getStringWidth(FontUtil.INFO),
                 getY() + getHeight() - (tenacityFont14.getHeight() + 3), ColorUtil.applyOpacity(textColor, .35f + additionalAlpha));
-
     }
 
     @Override
@@ -170,7 +139,6 @@ public class LocalScriptRect implements Screen {
         if (clickable) {
             buttons.forEach(button1 -> button1.mouseClicked(mouseX, mouseY, button));
         }
-
     }
 
     @Override
@@ -179,8 +147,11 @@ public class LocalScriptRect implements Screen {
     }
 
     public String getCurrentTimeStamp(Date date) {
-        SimpleDateFormat sdfDate = new SimpleDateFormat("MM/dd/yyyy");
-        return sdfDate.format(date);
+        return new SimpleDateFormat("MM/dd/yyyy").format(date);
+    }
+
+    private String getLastEditedTime(long millis) {
+        return new SimpleDateFormat("MM/dd/yyyy").format(new Date(millis));
     }
 
 }

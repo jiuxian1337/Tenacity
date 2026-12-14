@@ -1,6 +1,9 @@
 package net.minecraft.client.entity;
 
 import com.mojang.authlib.GameProfile;
+import dev.tenacity.Tenacity;
+import dev.tenacity.event.impl.render.LookEvent;
+import dev.tenacity.utils.vector.Vector2f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.ImageBufferDownload;
@@ -228,6 +231,14 @@ public abstract class AbstractClientPlayer extends EntityPlayer
      */
     public Vec3 getLook(float partialTicks)
     {
-        return this.getVectorForRotation(this.rotationPitch, this.rotationYaw);
+        float yaw = this.rotationYaw;
+        float pitch = this.rotationPitch;
+
+        LookEvent lookEvent = new LookEvent(new Vector2f(yaw, pitch));
+        Tenacity.INSTANCE.getEventManager().call(lookEvent);
+        yaw = lookEvent.getRotation().x;
+        pitch = lookEvent.getRotation().y;
+
+        return this.getVectorForRotation(pitch, yaw);
     }
 }

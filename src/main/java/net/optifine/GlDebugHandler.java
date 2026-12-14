@@ -3,20 +3,25 @@ package net.optifine;
 import net.minecraft.src.Config;
 import org.lwjgl.LWJGLException;
 import org.lwjgl.opengl.*;
-import org.lwjgl.opengl.ARBDebugOutputCallback.Handler;
 
 import java.nio.IntBuffer;
 
-public class GlDebugHandler implements Handler
+public class GlDebugHandler implements GLDebugMessageARBCallbackI
 {
+    private static GLDebugMessageARBCallback callback;
+
     public static void createDisplayDebug() throws LWJGLException
     {
-        boolean flag = GLContext.getCapabilities().GL_ARB_debug_output;
-        ContextAttribs contextattribs = (new ContextAttribs()).withDebug(true);
-        Display.create((new PixelFormat()).withDepthBits(24), contextattribs);
-        ARBDebugOutput.glDebugMessageCallbackARB(new ARBDebugOutputCallback(new GlDebugHandler()));
+        Display.create((new PixelFormat()).withDepthBits(24));
+        callback = GLDebugMessageARBCallback.create(new GlDebugHandler());
+        ARBDebugOutput.glDebugMessageCallbackARB(callback, 0L);
         ARBDebugOutput.glDebugMessageControlARB(4352, 4352, 4352, (IntBuffer)null, true);
         GL11.glEnable(33346);
+    }
+
+    public void invoke(int source, int type, int id, int severity, int length, long message, long userParam)
+    {
+        this.handleMessage(source, type, id, severity, GLDebugMessageARBCallback.getMessage(length, message));
     }
 
     public void handleMessage(int source, int type, int id, int severity, String message)

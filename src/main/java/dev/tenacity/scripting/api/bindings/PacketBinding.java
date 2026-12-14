@@ -1,10 +1,7 @@
 package dev.tenacity.scripting.api.bindings;
 
 import dev.tenacity.scripting.api.objects.ScriptPlayerCapabilites;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
 
-@Exclude(Strategy.NAME_REMAPPING)
 public class PacketBinding {
 
     public final int C00Handshake = 0;

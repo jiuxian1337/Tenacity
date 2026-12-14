@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.player;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
 import dev.tenacity.module.Module;
@@ -27,9 +29,9 @@ public class AutoArmor extends Module {
         this.addSettings(delay, onlyWhileNotMoving, invOnly);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
-        if (e.isPost()) return;
+        if (e.getType() == EventType.POST) return;
         if ((invOnly.isEnabled() && !(mc.currentScreen instanceof GuiInventory)) || (onlyWhileNotMoving.isEnabled() && MovementUtils.isMoving())) {
             return;
         }

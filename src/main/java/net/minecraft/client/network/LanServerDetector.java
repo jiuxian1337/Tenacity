@@ -8,10 +8,17 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.net.DatagramPacket;
+import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.InterfaceAddress;
 import java.net.MulticastSocket;
+import java.net.NetworkInterface;
+import java.net.SocketException;
 import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -102,6 +109,8 @@ public class LanServerDetector
     {
         private final LanServerDetector.LanServerList localServerList;
         private final InetAddress broadcastAddress;
+        private final InetSocketAddress groupAddress;
+        private final NetworkInterface networkInterface;
         private final MulticastSocket socket;
 
         public ThreadLanServerFind(LanServerDetector.LanServerList p_i1320_1_) throws IOException
@@ -109,10 +118,55 @@ public class LanServerDetector
             super("LanServerDetector #" + LanServerDetector.field_148551_a.incrementAndGet());
             this.localServerList = p_i1320_1_;
             this.setDaemon(true);
-            this.socket = new MulticastSocket(4445);
             this.broadcastAddress = InetAddress.getByName("224.0.2.60");
+            this.groupAddress = new InetSocketAddress(this.broadcastAddress, 4445);
+            this.networkInterface = findIPv4MulticastInterface();
+            this.socket = new MulticastSocket(null);
+            this.socket.bind(new InetSocketAddress(InetAddress.getByName("0.0.0.0"), 4445));
             this.socket.setSoTimeout(5000);
-            this.socket.joinGroup(this.broadcastAddress);
+            if (this.networkInterface != null)
+            {
+                this.socket.joinGroup(this.groupAddress, this.networkInterface);
+            }
+            else
+            {
+                this.socket.joinGroup(this.broadcastAddress);
+            }
+        }
+
+        private static NetworkInterface findIPv4MulticastInterface() throws SocketException
+        {
+            NetworkInterface loopback = null;
+            Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
+
+            while (interfaces != null && interfaces.hasMoreElements())
+            {
+                NetworkInterface networkInterface = interfaces.nextElement();
+                if (!networkInterface.isUp() || !networkInterface.supportsMulticast())
+                {
+                    continue;
+                }
+
+                for (InterfaceAddress interfaceAddress : networkInterface.getInterfaceAddresses())
+                {
+                    InetAddress address = interfaceAddress.getAddress();
+                    if (!(address instanceof Inet4Address))
+                    {
+                        continue;
+                    }
+
+                    if (address.isLoopbackAddress())
+                    {
+                        loopback = networkInterface;
+                    }
+                    else
+                    {
+                        return networkInterface;
+                    }
+                }
+            }
+
+            return loopback;
         }
 
         public void run()
@@ -137,14 +191,21 @@ public class LanServerDetector
                     break;
                 }
 
-                String s = new String(datagrampacket.getData(), datagrampacket.getOffset(), datagrampacket.getLength());
+                String s = new String(datagrampacket.getData(), datagrampacket.getOffset(), datagrampacket.getLength(), StandardCharsets.UTF_8);
                 LanServerDetector.logger.debug(datagrampacket.getAddress() + ": " + s);
                 this.localServerList.func_77551_a(s, datagrampacket.getAddress());
             }
 
             try
             {
-                this.socket.leaveGroup(this.broadcastAddress);
+                if (this.networkInterface != null)
+                {
+                    this.socket.leaveGroup(this.groupAddress, this.networkInterface);
+                }
+                else
+                {
+                    this.socket.leaveGroup(this.broadcastAddress);
+                }
             }
             catch (IOException var4)
             {

@@ -8,6 +8,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.File;
 import java.io.FileWriter;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -107,7 +108,7 @@ public class CommandDebug extends CommandBase
 
         try
         {
-            FileWriter filewriter = new FileWriter(file1);
+            FileWriter filewriter = new FileWriter(file1, StandardCharsets.UTF_8);
             filewriter.write(this.getProfileResults(timeSpan, tickSpan));
             filewriter.close();
         }

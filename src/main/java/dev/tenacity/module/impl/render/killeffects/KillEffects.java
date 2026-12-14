@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.render.killeffects;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.game.WorldEvent;
 import dev.tenacity.event.impl.player.ChatReceivedEvent;
 import dev.tenacity.event.impl.player.LivingDeathEvent;
@@ -30,7 +32,7 @@ public class KillEffects extends Module {
         addSettings(killEffect);
     }
 
-    @Override
+    @EventTarget
     public void onLivingDeathEvent(LivingDeathEvent event) {
         if (event.getSource().getEntity() != null && event.getSource().getEntity().equals(mc.thePlayer) && event.getEntity() != mc.thePlayer) {
             String name = event.getEntity().getName();
@@ -44,7 +46,7 @@ public class KillEffects extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onChatReceivedEvent(ChatReceivedEvent event) {
         String message = StringUtils.stripControlCodes(event.message.getUnformattedText());
         if (mc.thePlayer != null && !message.contains(":") && message.contains("by " + mc.thePlayer.getName())) {
@@ -56,15 +58,15 @@ public class KillEffects extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRendererLivingEntityEvent(RendererLivingEntityEvent event) {
-        if (event.isPost() && event.getEntity() instanceof EntityPlayer && event.getEntity() != mc.thePlayer) {
+        if (event.getType() == EventType.POST && event.getEntity() instanceof EntityPlayer && event.getEntity() != mc.thePlayer) {
             EntityLivingBase ent = event.getEntity();
             players.put(ent.getName(), new Location(ent.posX, ent.posY, ent.posZ, ent.getEyeHeight()));
         }
     }
 
-    @Override
+    @EventTarget
     public void onWorldEvent(WorldEvent event) {
         players.clear();
     }

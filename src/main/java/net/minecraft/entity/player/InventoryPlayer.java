@@ -1,6 +1,8 @@
 package net.minecraft.entity.player;
 
+import dev.tenacity.utils.player.Slot;
 import net.minecraft.block.Block;
+import net.minecraft.client.Minecraft;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.inventory.IInventory;
@@ -28,7 +30,9 @@ public class InventoryPlayer implements IInventory
     public ItemStack[] armorInventory = new ItemStack[4];
 
     /** The index of the currently held item (0-8). */
-    public int currentItem;
+    public int currentItem, alternativeCurrentItem;
+
+    public boolean alternativeSlot;
 
     /** The player whose inventory this is. */
     public EntityPlayer player;
@@ -49,6 +53,15 @@ public class InventoryPlayer implements IInventory
      * Returns the item stack currently held by the player.
      */
     public ItemStack getCurrentItem()
+    {
+        if (player == Minecraft.getMinecraft().thePlayer) {
+            return Slot.getItemIndex() < 9 && Slot.getItemIndex() >= 0 ? this.mainInventory[Slot.getItemIndex()] : null;
+        } else {
+            return this.currentItem < 9 && this.currentItem >= 0 ? this.mainInventory[this.currentItem] : null;
+        }
+    }
+
+    public ItemStack getCurrentRealItem()
     {
         return this.currentItem < 9 && this.currentItem >= 0 ? this.mainInventory[this.currentItem] : null;
     }
@@ -121,7 +134,7 @@ public class InventoryPlayer implements IInventory
 
     public void setCurrentItem(Item itemIn, int metadataIn, boolean isMetaSpecific, boolean p_146030_4_)
     {
-        ItemStack itemstack = this.getCurrentItem();
+        ItemStack itemstack = this.getCurrentRealItem();
         int i = isMetaSpecific ? this.getInventorySlotContainItemAndDamage(itemIn, metadataIn) : this.getInventorySlotContainItem(itemIn);
 
         if (i >= 0 && i < 9)
@@ -145,14 +158,14 @@ public class InventoryPlayer implements IInventory
                 if (k >= 0)
                 {
                     l = this.mainInventory[k].stackSize;
-                    this.mainInventory[k] = this.mainInventory[this.currentItem];
+                    this.mainInventory[k] = this.mainInventory[Slot.getItemIndex()];
                 }
                 else
                 {
                     l = 1;
                 }
 
-                this.mainInventory[this.currentItem] = new ItemStack(itemIn, l, metadataIn);
+                this.mainInventory[Slot.getItemIndex()] = new ItemStack(itemIn, l, metadataIn);
             }
         }
     }
@@ -522,9 +535,9 @@ public class InventoryPlayer implements IInventory
     {
         float f = 1.0F;
 
-        if (this.mainInventory[this.currentItem] != null)
+        if (this.mainInventory[Slot.getItemIndex()] != null)
         {
-            f *= this.mainInventory[this.currentItem].getStrVsBlock(blockIn);
+            f *= this.mainInventory[Slot.getItemIndex()].getStrVsBlock(blockIn);
         }
 
         return f;
@@ -658,7 +671,7 @@ public class InventoryPlayer implements IInventory
         }
         else
         {
-            ItemStack itemstack = this.getStackInSlot(this.currentItem);
+            ItemStack itemstack = Slot.getItemStack();
             return itemstack != null && itemstack.canHarvestBlock(blockIn);
         }
     }

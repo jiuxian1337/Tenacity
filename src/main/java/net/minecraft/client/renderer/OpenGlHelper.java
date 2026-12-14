@@ -3,7 +3,10 @@ package net.minecraft.client.renderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.src.Config;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.PointerBuffer;
 import org.lwjgl.opengl.*;
+import org.lwjgl.system.MemoryUtil;
 import oshi.SystemInfo;
 import oshi.hardware.Processor;
 
@@ -388,7 +391,12 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glShaderSourceARB(shaderIn, string);
+            ByteBuffer source = string.duplicate();
+            PointerBuffer strings = BufferUtils.createPointerBuffer(1);
+            IntBuffer lengths = BufferUtils.createIntBuffer(1);
+            strings.put(0, MemoryUtil.memAddress(source));
+            lengths.put(0, source.remaining());
+            ARBShaderObjects.glShaderSourceARB(shaderIn, strings, lengths);
         }
         else
         {
@@ -473,7 +481,7 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glUniform1ARB(location, values);
+            ARBShaderObjects.glUniform1ivARB(location, values);
         }
         else
         {
@@ -497,7 +505,7 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glUniform1ARB(location, values);
+            ARBShaderObjects.glUniform1fvARB(location, values);
         }
         else
         {
@@ -509,11 +517,11 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glUniform2ARB(location, values);
+            ARBShaderObjects.glUniform2ivARB(location, values);
         }
         else
         {
-            GL20.glUniform2(location, values);
+            GL20.glUniform2i(location, values);
         }
     }
 
@@ -521,7 +529,7 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glUniform2ARB(location, values);
+            ARBShaderObjects.glUniform2fvARB(location, values);
         }
         else
         {
@@ -533,7 +541,7 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glUniform3ARB(location, values);
+            ARBShaderObjects.glUniform3ivARB(location, values);
         }
         else
         {
@@ -545,7 +553,7 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glUniform3ARB(location, values);
+            ARBShaderObjects.glUniform3fvARB(location, values);
         }
         else
         {
@@ -557,7 +565,7 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glUniform4ARB(location, values);
+            ARBShaderObjects.glUniform4ivARB(location, values);
         }
         else
         {
@@ -569,7 +577,7 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glUniform4ARB(location, values);
+            ARBShaderObjects.glUniform4fvARB(location, values);
         }
         else
         {
@@ -581,7 +589,7 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glUniformMatrix2ARB(location, transpose, matrices);
+            ARBShaderObjects.glUniformMatrix2fvARB(location, transpose, matrices);
         }
         else
         {
@@ -593,7 +601,7 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glUniformMatrix3ARB(location, transpose, matrices);
+            ARBShaderObjects.glUniformMatrix3fvARB(location, transpose, matrices);
         }
         else
         {
@@ -605,7 +613,7 @@ public class OpenGlHelper
     {
         if (arbShaders)
         {
-            ARBShaderObjects.glUniformMatrix4ARB(location, transpose, matrices);
+            ARBShaderObjects.glUniformMatrix4fvARB(location, transpose, matrices);
         }
         else
         {

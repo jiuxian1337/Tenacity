@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.utils.tuples.Pair;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.render.Render2DEvent;
@@ -74,7 +75,7 @@ public class ArrayListMod extends Module {
 
     public String longest = "";
 
-    @Override
+    @EventTarget
     public void onShaderEvent(ShaderEvent e) {
         if (modules == null) return;
         float yOffset = 0;
@@ -173,7 +174,7 @@ public class ArrayListMod extends Module {
     Module lastModule;
     int lastCount;
 
-    @Override
+    @EventTarget
     public void onRender2DEvent(Render2DEvent e) {
         font = getFont();
         getModulesAndSort();

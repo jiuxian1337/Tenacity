@@ -1,20 +1,26 @@
 package dev.tenacity.event.impl.game;
 
-import dev.tenacity.event.Event;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
+import dev.tenacity.event.api.Event;
+import dev.tenacity.event.api.EventType;
+import lombok.Setter;
 
-public class TickEvent extends Event.StateEvent {
+public class TickEvent implements Event {
 
     private final int ticks;
+    @Setter
+    private EventType type;
 
-    public TickEvent(int ticks) {
+    public TickEvent(EventType type, int ticks) {
+        this.type = type;
         this.ticks = ticks;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public int getTicks() {
         return ticks;
+    }
+
+    public EventType getType() {
+        return type;
     }
 
 }

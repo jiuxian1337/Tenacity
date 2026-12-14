@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.movement;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
@@ -16,13 +17,8 @@ public class Sprint extends Module {
         this.addSettings(omniSprint);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
-        if (Tenacity.INSTANCE.getModuleCollection().get(Scaffold.class).isEnabled() && (!Scaffold.sprint.isEnabled() || Scaffold.isDownwards())) {
-            mc.gameSettings.keyBindSprint.pressed = false;
-            mc.thePlayer.setSprinting(false);
-            return;
-        }
         if (omniSprint.isEnabled()) {
             mc.thePlayer.setSprinting(true);
         } else {

@@ -3,37 +3,37 @@ package net.minecraft.util;
 import com.google.common.collect.Maps;
 import com.mojang.authlib.GameProfile;
 import com.mojang.util.UUIDTypeAdapter;
+import lombok.Data;
 
 import java.util.Map;
 import java.util.UUID;
 
+@Data
 public class Session {
     private final String username;
     private final String playerID;
     private final String token;
+    private final String refreshToken;
     private final Session.Type sessionType;
 
     public Session(String usernameIn, String playerIDIn, String tokenIn, String sessionTypeIn) {
         this.username = usernameIn;
         this.playerID = playerIDIn;
         this.token = tokenIn;
+        this.refreshToken = "";
+        this.sessionType = Session.Type.setSessionType(sessionTypeIn);
+    }
+
+    public Session(String usernameIn, String playerIDIn, String tokenIn, String refreshToken, String sessionTypeIn) {
+        this.username = usernameIn;
+        this.playerID = playerIDIn;
+        this.token = tokenIn;
+        this.refreshToken = refreshToken;
         this.sessionType = Session.Type.setSessionType(sessionTypeIn);
     }
 
     public String getSessionID() {
         return "token:" + this.token + ":" + this.playerID;
-    }
-
-    public String getPlayerID() {
-        return this.playerID;
-    }
-
-    public String getUsername() {
-        return this.username;
-    }
-
-    public String getToken() {
-        return this.token;
     }
 
     public GameProfile getProfile() {
@@ -43,13 +43,6 @@ public class Session {
         } catch (IllegalArgumentException var2) {
             return new GameProfile(null, this.getUsername());
         }
-    }
-
-    /**
-     * Returns either 'legacy' or 'mojang' whether the account is migrated or not
-     */
-    public Session.Type getSessionType() {
-        return this.sessionType;
     }
 
     public enum Type {

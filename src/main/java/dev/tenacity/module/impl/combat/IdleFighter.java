@@ -1,7 +1,11 @@
 package dev.tenacity.module.impl.combat;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.commands.impl.FriendCommand;
+import dev.tenacity.utils.rotation.RotationManager;
+import dev.tenacity.utils.rotation.MovementFix;
 import dev.tenacity.event.impl.player.AttackEvent;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
@@ -10,7 +14,7 @@ import dev.tenacity.module.settings.impl.BooleanSetting;
 import dev.tenacity.module.settings.impl.MultipleBoolSetting;
 import dev.tenacity.module.settings.impl.NumberSetting;
 import dev.tenacity.utils.misc.MathUtils;
-import dev.tenacity.utils.player.RotationUtils;
+import dev.tenacity.utils.rotation.RotationUtil;
 import dev.tenacity.utils.time.TimerUtil;
 import dev.tenacity.viamcp.utils.AttackOrder;
 import net.minecraft.entity.Entity;
@@ -46,7 +50,7 @@ public final class IdleFighter extends Module {
         this.addSettings(targetsSetting, minCPS, maxCPS, reach);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
         if(minCPS.getValue() > maxCPS.getValue()) {
             minCPS.setValue(minCPS.getValue() - 1);
@@ -55,17 +59,15 @@ public final class IdleFighter extends Module {
         mc.gameSettings.keyBindForward.pressed = target != null && !(mc.thePlayer.getDistanceToEntity(target) <= reach.getValue());
         mc.gameSettings.keyBindJump.pressed = mc.thePlayer.isCollidedHorizontally || mc.thePlayer.isInWater();
 
-        if(event.isPre()) {
+        if(event.getType() == EventType.PRE) {
             sortTargets();
             if(!targets.isEmpty()) {
                 target = targets.get(0);
-                final float[] rotations = RotationUtils.getRotations(target.posX, target.posY, target.posZ);
-                mc.thePlayer.rotationYaw = rotations[0];
-                mc.thePlayer.rotationPitch = rotations[1];
+                RotationManager.setRotations(RotationUtil.calculate(target), 10, MovementFix.NORMAL);
 
                 if (mc.thePlayer.getDistanceToEntity(target) <= reach.getValue() && attackTimer.hasTimeElapsed(1000 / MathUtils.getRandomInRange(minCPS.getValue(), maxCPS.getValue()))) {
                     AttackEvent attackEvent = new AttackEvent(target);
-                    Tenacity.INSTANCE.getEventProtocol().handleEvent(attackEvent);
+                    Tenacity.INSTANCE.getEventManager().call(attackEvent);
 
                     if (!attackEvent.isCancelled()) {
                         AttackOrder.sendFixedAttack(mc.thePlayer, target);

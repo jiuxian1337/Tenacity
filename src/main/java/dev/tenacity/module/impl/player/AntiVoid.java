@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.player;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.network.PacketSendEvent;
 import dev.tenacity.module.Category;
@@ -31,13 +32,13 @@ public class AntiVoid extends Module {
         this.addSettings(mode, fallDist);
     }
 
-    @Override
+    @EventTarget
     public void onPacketSendEvent(PacketSendEvent event) {
         if(mode.is("Watchdog") && !Tenacity.INSTANCE.getModuleCollection().getModule(Speed.class).isEnabled()) {
             if(event.getPacket() instanceof C03PacketPlayer) {
                 if(!isBlockUnder()) {
                     if(mc.thePlayer.fallDistance < fallDist.getValue()) {
-                        event.cancel();
+                        event.setCancelled(true);
                         packets.add(event.getPacket());
                     } else {
                         if(!packets.isEmpty()) {

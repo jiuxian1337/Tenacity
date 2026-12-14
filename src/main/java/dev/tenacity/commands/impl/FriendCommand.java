@@ -73,7 +73,7 @@ public class FriendCommand extends Command {
     private void load() {
         if (!file.exists()) save();
         try {
-            JsonObject object = gson.fromJson(new String(Files.readAllBytes(file.toPath())), JsonObject.class);
+            JsonObject object = gson.fromJson(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8), JsonObject.class);
             object.get("friends").getAsJsonArray().forEach(f -> friends.add(f.getAsString()));
         } catch (Exception e) {
             Tenacity.LOGGER.error("Failed to load " + file, e);

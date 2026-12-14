@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.utils.tuples.Pair;
 import dev.tenacity.event.impl.render.RenderChestEvent;
 import dev.tenacity.event.impl.render.RenderModelEvent;
@@ -44,7 +46,7 @@ public class Chams extends Module {
     }
 
 
-    @Override
+    @EventTarget
     public void onRenderChestEvent(RenderChestEvent event) {
         if (!entities.isEnabled("Chests")) return;
         Color behindWallsColor = Color.WHITE;
@@ -95,7 +97,7 @@ public class Chams extends Module {
         if (!onlyBehindWalls.isEnabled()) {
             RenderUtil.color(visibleColor.getRGB());
             event.drawChest();
-            event.cancel();
+            event.setCancelled(true);
         }
 
         glEnable(GL_LIGHTING);
@@ -105,12 +107,12 @@ public class Chams extends Module {
         glPopMatrix();
     }
 
-    @Override
+    @EventTarget
     public void onRenderModelEvent(RenderModelEvent event) {
         if (!isValidEntity(event.getEntity())) return;
 
         Pair<Color, Color> colors = HUDMod.getClientColors();
-        if (event.isPre()) {
+        if (event.getType() == EventType.PRE) {
             Color behindWallsColor = Color.WHITE;
 
             switch (behindWalls.getMode()) {

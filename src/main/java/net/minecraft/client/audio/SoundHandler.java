@@ -17,6 +17,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.*;
 import java.lang.reflect.ParameterizedType;
+import java.nio.charset.StandardCharsets;
 import java.lang.reflect.Type;
 import java.util.List;
 import java.util.Map;
@@ -92,7 +93,7 @@ public class SoundHandler implements IResourceManagerReloadListener, ITickable
 
         try
         {
-            map = (Map)GSON.fromJson((Reader)(new InputStreamReader(stream)), TYPE);
+            map = (Map)GSON.fromJson((Reader)(new InputStreamReader(stream, StandardCharsets.UTF_8)), TYPE);
         }
         finally
         {

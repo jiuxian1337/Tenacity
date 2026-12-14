@@ -1,47 +1,56 @@
 package dev.tenacity.event.impl.game;
 
-import dev.tenacity.Tenacity;
-import dev.tenacity.event.Event;
-import net.minecraft.client.Minecraft;
+import dev.tenacity.event.api.Event;
 import net.minecraft.world.World;
 
 /**
  * WorldEvent is fired when an event involving the world occurs.
- * If a method utilizes this {@link Event} as its parameter, the method will
- * receive every child event of this class.
- * {@link #world} contains the World this event is occuring in.
+ * {@link #world} contains the World this event is occurring in.
  **/
-public class WorldEvent extends Event {
+public class WorldEvent implements Event {
+
+    /**
+     * The kind of world transition this event represents.
+     */
+    public enum Type {
+        /**
+         * Fired when a world is loaded in
+         * WorldClient#WorldClient(NetHandlerPlayClient, WorldSettings, int, EnumDifficulty, Profiler),
+         * MinecraftServer#loadAllWorlds(String, String, long, WorldType, String),
+         * and DimensionManager#initDimension(int).
+         **/
+        LOAD,
+        /**
+         * Fired when a world is unloaded in
+         * Minecraft#loadWorld(WorldClient, String),
+         * MinecraftServer#deleteWorldAndStopServer(),
+         * and MinecraftServer#stopServer().
+         **/
+        UNLOAD
+    }
+
     public final World world;
+    private final Type type;
 
-    public WorldEvent(World world) {
+    public WorldEvent(World world, Type type) {
         this.world = world;
+        this.type = type;
     }
 
-    /**
-     * WorldEvent.Load is fired when Minecraft loads a world.
-     * This event is fired when a world is loaded in
-     * WorldClient#WorldClient(NetHandlerPlayClient, WorldSettings, int, EnumDifficulty, Profiler),
-     * MinecraftServer#loadAllWorlds(String, String, long, WorldType, String),
-     * and DimensionManager#initDimension(int).
-     **/
-    public static class Load extends WorldEvent {
-        public Load(World world) {
-            super(world);
-        }
+    public World getWorld() {
+        return world;
     }
 
-    /**
-     * WorldEvent.Unload is fired when Minecraft unloads a world
-     * This event is fired when a world is unloaded in
-     * Minecraft#loadWorld(WorldClient, String),
-     * MinecraftServer#deleteWorldAndStopServer(),
-     * and MinecraftServer#stopServer().
-     **/
-    public static class Unload extends WorldEvent {
-        public Unload(World world) {
-            super(world);
-        }
+    public Type getType() {
+        return type;
+    }
+
+    public boolean isLoad() {
+        return type == Type.LOAD;
+    }
+
+    public boolean isUnload() {
+        return type == Type.UNLOAD;
     }
 
 }

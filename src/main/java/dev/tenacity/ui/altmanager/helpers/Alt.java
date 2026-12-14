@@ -1,8 +1,5 @@
 package dev.tenacity.ui.altmanager.helpers;
 
-import com.altening.auth.SSLController;
-import com.altening.auth.TheAlteningAuthentication;
-import com.altening.auth.service.AlteningServiceType;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
@@ -28,14 +25,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 public class Alt {
 
     public static Minecraft mc = Minecraft.getMinecraft();
     public static int stage = -1;
     public static AltType currentLoginMethod = AltType.MOJANG;
-    private final SSLController ssl = new SSLController();
-    private final TheAlteningAuthentication alteningAuthentication = TheAlteningAuthentication.mojang();
     @Expose
     @SerializedName("uuid")
     public String uuid;
@@ -86,7 +82,7 @@ public class Alt {
             Tenacity.INSTANCE.getAltManager().currentSessionAlt = this;
             return;
         }
-        Session auth = this.createSession(this.email, this.password, microsoft);
+        Session auth = this.createSession();
         if (auth == null) {
             stage = 1;
             altState = AltState.LOGIN_FAIL;
@@ -118,41 +114,38 @@ public class Alt {
         }).start();
     }
 
-    private Session createSession(String username, String password, boolean microsoft) {
-        if (microsoft) {
-            NotificationManager.post(NotificationType.INFO, "Alt Manager", "Opening browser to complete Microsoft authentication...", 12);
-            CompletableFuture<Session> future = new CompletableFuture<>();
-            MicrosoftLogin.getRefreshToken(refreshToken -> {
-                if (refreshToken != null) {
-                    System.out.println("Refresh token: " + refreshToken);
-                    MicrosoftLogin.LoginData login = MicrosoftLogin.login(refreshToken);
-                    currentLoginMethod = AltType.MICROSOFT;
-                    future.complete(new Session(login.username, login.uuid, login.mcToken, "microsoft"));
-                }
-            });
-            return future.join();
-        } else {
-            YggdrasilAuthenticationService service = new YggdrasilAuthenticationService(Proxy.NO_PROXY, "");
-            YggdrasilUserAuthentication auth = (YggdrasilUserAuthentication) service.createUserAuthentication(Agent.MINECRAFT);
-            auth.setUsername(username);
-            auth.setPassword(password);
+    private Session createSession() {
+        CompletableFuture<Session> future = new CompletableFuture<>();
+
+        MicrosoftLogin.LoginData refTokenLogin = MicrosoftLogin.login(this.password);
+        if (refTokenLogin.isGood()) {
+            currentLoginMethod = AltType.MICROSOFT;
+            future.complete(new Session(refTokenLogin.username, refTokenLogin.uuid, refTokenLogin.mcToken, "microsoft"));
             try {
-                if (username.endsWith("@alt.com")) {
-                    ssl.disableCertificateValidation();
-                    alteningAuthentication.updateService(AlteningServiceType.THEALTENING);
-                    auth.setPassword("sample pass");
-                } else if (alteningAuthentication.getService() == AlteningServiceType.THEALTENING) {
-                    ssl.enableCertificateValidation();
-                    alteningAuthentication.updateService(AlteningServiceType.MOJANG);
-                }
-                auth.logIn();
-                currentLoginMethod = AltType.MOJANG;
-                return new Session(auth.getSelectedProfile().getName(), auth.getSelectedProfile().getId().toString(),
-                        auth.getAuthenticatedToken(), "mojang");
-            } catch (AuthenticationException e) {
-                e.printStackTrace();
+                return future.join();
+            } catch (CompletionException exception) {
                 return null;
             }
+        }
+
+        NotificationManager.post(NotificationType.INFO, "Alt Manager", "Opening browser to complete Microsoft authentication...", 12);
+        MicrosoftLogin.getRefreshTokenAndOpenBrowser(refreshToken -> {
+            if (refreshToken == null) {
+                future.complete(null);
+                return;
+            }
+            MicrosoftLogin.LoginData login = MicrosoftLogin.login(refreshToken);
+            if (!login.isGood()) {
+                future.complete(null);
+                return;
+            }
+            currentLoginMethod = AltType.MICROSOFT;
+            future.complete(new Session(login.username, login.uuid, login.mcToken, "microsoft"));
+        });
+        try {
+            return future.join();
+        } catch (CompletionException exception) {
+            return null;
         }
     }
 

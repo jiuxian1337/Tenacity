@@ -43,13 +43,10 @@ public class NumberComponent extends SettingComponent<NumberSetting> {
         if (selected) {
             Keyboard.enableRepeatEvents(true);
             double increment = getSetting().getIncrement();
-            switch (keyCode) {
-                case Keyboard.KEY_LEFT:
-                    getSetting().setValue(getSetting().getValue() - increment);
-                    break;
-                case Keyboard.KEY_RIGHT:
-                    getSetting().setValue(getSetting().getValue() + increment);
-                    break;
+            if (keyCode == Keyboard.KEY_LEFT) {
+                getSetting().setValue(getSetting().getValue() - increment);
+            } else if (keyCode == Keyboard.KEY_RIGHT) {
+                getSetting().setValue(getSetting().getValue() + increment);
             }
         }
 

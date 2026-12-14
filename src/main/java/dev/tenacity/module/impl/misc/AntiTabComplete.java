@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.misc;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.network.PacketReceiveEvent;
 import dev.tenacity.event.impl.network.PacketSendEvent;
 import dev.tenacity.module.Category;
@@ -14,17 +15,17 @@ public final class AntiTabComplete extends Module {
         super("AntiTabComplete", Category.MISC, "prevents you from tab completing");
     }
 
-    @Override
+    @EventTarget
     public void onPacketSendEvent(PacketSendEvent event) {
         if (event.getPacket() instanceof C14PacketTabComplete) {
-            event.cancel();
+            event.setCancelled(true);
         }
     }
 
-    @Override
+    @EventTarget
     public void onPacketReceiveEvent(PacketReceiveEvent event) {
         if (event.getPacket() instanceof S3APacketTabComplete) {
-            event.cancel();
+            event.setCancelled(true);
         }
     }
 

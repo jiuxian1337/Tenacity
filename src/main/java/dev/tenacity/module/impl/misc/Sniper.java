@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.misc;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.game.WorldEvent;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
@@ -43,9 +45,9 @@ public class Sniper extends Module {
     }
 
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
-        if (event.isPre()) {
+        if (event.getType() == EventType.PRE) {
             if(!ServerUtils.isGeniuneHypixel() || mc.isSingleplayer()) {
                 NotificationManager.post(NotificationType.WARNING, "Error", "This module only works on Hypixel servers.");
                 toggleSilent();
@@ -70,9 +72,9 @@ public class Sniper extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onWorldEvent(WorldEvent event) {
-        if(event instanceof WorldEvent.Load) {
+        if(event.isLoad()) {
             reset = true;
         }
     }

@@ -1,22 +1,27 @@
 package dev.tenacity.scripting.api.bindings;
 
-import dev.tenacity.Tenacity;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Session;
 
-@Exclude(Strategy.NAME_REMAPPING)
 public class UserBinding {
 
     public String uid() {
-        return String.valueOf(Tenacity.INSTANCE.getIntentAccount().client_uid);
+        Session session = getSession();
+        return session == null ? "" : String.valueOf(session.getPlayerID());
     }
 
     public String username() {
-        return String.valueOf(Tenacity.INSTANCE.getIntentAccount().username);
+        Session session = getSession();
+        return session == null ? "" : String.valueOf(session.getUsername());
     }
 
     public String discordTag() {
-        return String.valueOf(Tenacity.INSTANCE.getIntentAccount().discord_tag);
+        return username();
+    }
+
+    private Session getSession() {
+        Minecraft mc = Minecraft.getMinecraft();
+        return mc == null ? null : mc.getSession();
     }
 
 }

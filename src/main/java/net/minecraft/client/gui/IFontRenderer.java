@@ -1,6 +1,5 @@
 package net.minecraft.client.gui;
 
-import dev.tenacity.module.impl.render.IRC;
 import dev.tenacity.module.impl.render.Streamer;
 import dev.tenacity.utils.render.RenderUtil;
 import dev.tenacity.utils.font.AbstractFontRenderer;
@@ -619,7 +618,6 @@ public class IFontRenderer implements IResourceManagerReloadListener, AbstractFo
             this.posY = y;
 
             text = Streamer.filter(text);
-            text = IRC.filter(text);
 
 
             this.renderStringAtPos(text, dropShadow);

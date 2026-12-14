@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.combat;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.game.WorldEvent;
 import dev.tenacity.event.impl.network.PacketReceiveEvent;
 import dev.tenacity.event.impl.network.PacketSendEvent;
@@ -38,16 +39,16 @@ public class Velocity extends Module {
         this.addSettings(mode, horizontal, vertical, chance, onlyWhileMoving, staffCheck);
     }
 
-    @Override
+    @EventTarget
     public void onPacketSendEvent(PacketSendEvent event) {
         if (mode.is("C0F Cancel")) {
             if (event.getPacket() instanceof C0FPacketConfirmTransaction && mc.thePlayer.hurtTime > 0) {
-                event.cancel();
+                event.setCancelled(true);
             }
         }
     }
 
-    @Override
+    @EventTarget
     public void onPacketReceiveEvent(PacketReceiveEvent e) {
         this.setSuffix(mode.getMode());
         if ((onlyWhileMoving.isEnabled() && !MovementUtils.isMoving()) || (chance.getValue() != 100 && MathUtils.getRandomInRange(0, 100) > chance.getValue()))
@@ -80,11 +81,11 @@ public class Velocity extends Module {
                 if (packet instanceof S12PacketEntityVelocity) {
                     S12PacketEntityVelocity s12 = (S12PacketEntityVelocity) e.getPacket();
                     if (mc.thePlayer != null && s12.getEntityID() == mc.thePlayer.getEntityId()) {
-                        e.cancel();
+                        e.setCancelled(true);
                     }
                 }
                 if (packet instanceof S27PacketExplosion) {
-                    e.cancel();
+                    e.setCancelled(true);
                 }
                 break;
             case "Stack":
@@ -92,11 +93,11 @@ public class Velocity extends Module {
                     S12PacketEntityVelocity s12 = (S12PacketEntityVelocity) packet;
                     cancel = !cancel;
                     if (cancel) {
-                        e.cancel();
+                        e.setCancelled(true);
                     }
                 }
                 if (packet instanceof S27PacketExplosion) {
-                    e.cancel();
+                    e.setCancelled(true);
                 }
                 break;
             case "Matrix":
@@ -122,7 +123,7 @@ public class Velocity extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onWorldEvent(WorldEvent event) {
         stack = 0;
     }
@@ -136,7 +137,7 @@ public class Velocity extends Module {
             return true;
         }
         if (horizontal.getValue() == 0 && vertical.getValue() == 0) {
-            e.cancel();
+            e.setCancelled(true);
             return true;
         }
         return false;

@@ -12,15 +12,23 @@ out/
 hs_err_pid*
 replay_pid*
 *.log
-logs/
-run/
-Tenacity/
-ViaMCP/
-libs/*.jar
-!libs/IntentGuard-Annotations-1.0.jar
-natives/
-crash-reports/
-screenshots/
-saves/
-resourcepacks/
-shaderpacks/
+/logs/
+/run/
+/Tenacity/
+/ViaMCP/
+/libs/*.jar
+/natives/
+/crash-reports/
+/screenshots/
+/saves/
+/resourcepacks/
+/shaderpacks/
+
+# ===== Agent/AI 生成的非面向用户文档：不提交、不推送 =====
+# 规则见 AGENTS.md 第 1 节。过程文档请写到仓库外；确需保留时才放在这里并保持忽略。
+/analysis/
+/agent-notes/
+/scratch/
+/.agent/
+*.agent.md
+/assets

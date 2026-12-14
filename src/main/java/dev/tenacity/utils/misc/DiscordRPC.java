@@ -130,7 +130,7 @@ public class DiscordRPC {
 
             // Large image
             activity.assets().setLargeImage("mc");
-            activity.assets().setLargeText("Tenacity " + Tenacity.VERSION + " @ intent.store");
+            activity.assets().setLargeText("Tenacity " + Tenacity.VERSION);
 
             // Finally, update the current activity to our activity
             core.activityManager().updateActivity(activity);

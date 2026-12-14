@@ -1,11 +1,9 @@
 package dev.tenacity.event.impl.render;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.Event;
 import dev.tenacity.module.settings.impl.MultipleBoolSetting;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
 
-public class ShaderEvent extends Event {
+public class ShaderEvent implements Event {
 
     private final boolean bloom;
 
@@ -16,7 +14,6 @@ public class ShaderEvent extends Event {
         this.bloomOptions = bloomOptions;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isBloom() {
         return bloom;
     }

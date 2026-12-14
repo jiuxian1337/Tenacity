@@ -1,8 +1,8 @@
 package dev.tenacity.event.impl.player;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.Event;
 
-public class ClickEvent extends Event
+public class ClickEvent implements Event
 {
     boolean fake;
 

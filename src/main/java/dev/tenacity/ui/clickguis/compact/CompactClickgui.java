@@ -168,56 +168,7 @@ public class CompactClickgui extends GuiScreen {
         Gui.drawRect2(x + 5, y + rectHeight - (bannerHeight + 3), 80, .5, new Color(110, 110, 110).getRGB());
 
 
-        if (Tenacity.INSTANCE.getDiscordAccount() != null) {
-            DiscordAccount discordAccount = Tenacity.INSTANCE.getDiscordAccount();
-            float avatarSize = 40 / 2f;
-            float bannerWidth = 180 / 2f;
-            boolean hoveringDiscord = HoveringUtil.isHovering(x, y + rectHeight - bannerHeight, bannerWidth, bannerHeight, fakeMouseX, fakeMouseY);
-
-            //Drawing the banner and if they dont have a banner then we draw a rect with their banner color
-            if (discordAccount.discordBanner != null) {
-                float alpha = 50 + (float) (hoveringDiscord ? 120 : 0);
-                //Draw discord stuff
-                mc.getTextureManager().bindTexture(discordAccount.discordBanner);
-                //GlStateManager.color(1, 1, 1);
-                GlStateManager.color(1, 1, 1, alpha / 255f);
-                GL11.glEnable(GL11.GL_BLEND);
-                Gui.drawModalRectWithCustomSizedTexture(x, y + rectHeight - (bannerHeight), 0, 0, bannerWidth, bannerHeight, bannerWidth, bannerHeight);
-            } else {
-                String stringBuilder = "ff" + discordAccount.bannerColor;
-                int integer = (int) Long.parseLong(stringBuilder, 16);
-                GlStateManager.color(1, 1, 1, 1);
-                float alpha = hoveringDiscord ? 170 : 0;
-                Gui.drawRect2(x, y + rectHeight - bannerHeight, bannerWidth, bannerHeight, ColorUtil.applyOpacity(integer, alpha / 255f));
-            }
-
-
-            //Drawing the avatar
-            mc.getTextureManager().bindTexture(discordAccount.discordAvatar);
-            RoundedUtil.drawRoundTextured(x + 5, y + rectHeight - (avatarSize + 15), avatarSize, avatarSize, 10, 1);
-
-
-            String discordTag = Tenacity.INSTANCE.getIntentAccount().discord_tag;
-
-            float middleY = (y + rectHeight - (avatarSize - 9));
-
-            FontUtil.tenacityBoldFont18.drawString(discordTag.substring(0, discordTag.indexOf("#")), x + 5,
-                    middleY, -1);
-
-            //Move the tag around if the username is too long
-            Color tagColor = hoveringDiscord ? ColorUtil.tripleColor(175) : Color.WHITE;
-            if ((discordTag.length() - 4) > 13) {
-                FontUtil.tenacityFont14.drawString(discordTag.substring(discordTag.indexOf("#")),
-                        x + 5 + FontUtil.tenacityBoldFont18.getStringWidth(discordTag.substring(0, discordTag.indexOf("#"))) -
-                                FontUtil.tenacityFont14.getStringWidth(discordTag.substring(discordTag.indexOf("#"))),
-                        middleY - 6, tagColor);
-            } else {
-                FontUtil.tenacityFont14.drawString(discordTag.substring(discordTag.indexOf("#")),
-                        x + 5 + FontUtil.tenacityBoldFont18.getStringWidth(discordTag.substring(0, discordTag.indexOf("#"))),
-                        middleY + 2, tagColor);
-            }
-        }
-
+        
 
         float minus = (bannerHeight + 3) + 33;
         ClickGUIMod clickGUIMod = Tenacity.INSTANCE.getModuleCollection().getModule(ClickGUIMod.class);

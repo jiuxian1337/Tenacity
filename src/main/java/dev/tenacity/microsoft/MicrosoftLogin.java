@@ -6,16 +6,16 @@ import com.google.gson.annotations.SerializedName;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
-import dev.tenacity.intent.api.web.Browser;
+import dev.tenacity.utils.web.Browser;
 import org.apache.http.NameValuePair;
 import org.apache.http.client.utils.URLEncodedUtils;
 
 import java.awt.*;
+import java.awt.datatransfer.Clipboard;
+import java.awt.datatransfer.StringSelection;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 
 public class MicrosoftLogin {
 
-    static ExecutorService executor = Executors.newSingleThreadExecutor();
+    private static final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public static class LoginData {
         public String mcToken;
@@ -34,7 +34,7 @@ public class MicrosoftLogin {
         public LoginData() {
         }
 
-        public LoginData(String mcToken, String newRefreshToken, String uuid, String username) {
+        public LoginData(final String mcToken, final String newRefreshToken, final String uuid, final String username) {
             this.mcToken = mcToken;
             this.newRefreshToken = newRefreshToken;
             this.uuid = uuid;
@@ -46,43 +46,93 @@ public class MicrosoftLogin {
         }
     }
 
-    private static final String CLIENT_ID = "9fbc7315-7200-4b2b-a655-bb38c865da17", CLIENT_SECRET = "Bzn8Q~YryydJsydgnnxHgJq.NM3Oo4.AEEohLbBb";
+    private static final String CLIENT_ID = "ba89e6e0-8490-4a26-8746-f389a0d3ccc7";
+    private static final String CLIENT_SECRET = resolveClientSecret();
     private static final int PORT = 8247;
 
     private static HttpServer server;
     private static Consumer<String> callback;
 
-    static void browse(String url) {
-        try {
-            Desktop.getDesktop().browse(new URI(url));
-        } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
+    private static String resolveClientSecret() {
+        String secret = System.getProperty("tenacity.ms.clientSecret");
+        if (secret == null || secret.trim().isEmpty()) {
+            secret = System.getenv("TENACITY_MS_CLIENT_SECRET");
+        }
+        if (secret == null || secret.trim().isEmpty()) {
+            try {
+                java.io.File file = new java.io.File(net.minecraft.client.Minecraft.getMinecraft().mcDataDir, "Tenacity/ms-secret.txt");
+                if (file.isFile()) {
+                    secret = new String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return secret == null ? "" : secret.trim();
+    }
+
+    private static String requireSecret() {
+        if (CLIENT_SECRET.isEmpty()) {
+            throw new IllegalStateException("Missing Microsoft client secret: set TENACITY_MS_CLIENT_SECRET, -Dtenacity.ms.clientSecret=..., or Tenacity/ms-secret.txt");
+        }
+        return CLIENT_SECRET;
+    }
+
+    private static void browse(final String url) {
+        String[] browsers = {
+                "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe " + url + " -incognito",
+                "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe " + url + " -incognito",
+                "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe " + url + " -incognito",
+                "open -na \"Google Chrome\" --args --incognito \"" + url + "\""
+        };
+
+        for (String browser : browsers) {
+            try {
+                Runtime.getRuntime().exec(browser);
+                return;
+            } catch (Exception ignored) {
+            }
         }
     }
 
-    public static void getRefreshToken(Consumer<String> callback) {
+    private static void copy(final String url) {
+        // set clipboard to url
+        final Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
+        clipboard.setContents(new StringSelection(url), null);
+    }
+
+    public static void getRefreshToken(final Consumer<String> callback) {
+        requireSecret();
         MicrosoftLogin.callback = callback;
 
         startServer();
-        browse("https://login.live.com/oauth20_authorize.srf?client_id=" + CLIENT_ID + "&client_secret=" + CLIENT_SECRET + "&response_type=code&redirect_uri=http://localhost:" + PORT + "&scope=XboxLive.signin%20offline_access");
+        copy("https://login.live.com/oauth20_authorize.srf?client_id=" + CLIENT_ID + "&client_secret=" + CLIENT_SECRET + "&response_type=code&redirect_uri=http://localhost:" + PORT + "&scope=XboxLive.signin%20offline_access&prompt=select_account");
     }
 
-    static Gson gson = new Gson();
+    public static void getRefreshTokenAndOpenBrowser(final Consumer<String> callback) {
+        requireSecret();
+        MicrosoftLogin.callback = callback;
+
+        startServer();
+        browse("https://login.live.com/oauth20_authorize.srf?client_id=" + CLIENT_ID + "&client_secret=" + CLIENT_SECRET + "&response_type=code&redirect_uri=http://localhost:" + PORT + "&scope=XboxLive.signin%20offline_access&prompt=select_account");
+    }
+
+    private static final Gson gson = new Gson();
 
     public static LoginData login(String refreshToken) {
+        requireSecret();
         // Refresh access token
-        AuthTokenResponse res = gson.fromJson(
-                Browser.postExternal("https://login.live.com/oauth20_token.srf", "client_id=" + CLIENT_ID + "&client_secret=" + CLIENT_SECRET + "&refresh_token=" + refreshToken + "&grant_type=refresh_token&redirect_uri=http://localhost:" + PORT, false),
+        final AuthTokenResponse res = gson.fromJson(
+                Browser.postExternal("https://login.live.com/oauth20_token.srf", "client_id=" + CLIENT_ID + "&client_secret=" + CLIENT_SECRET + "&refresh_token=" + refreshToken + "&grant_type=refresh_token&redirect_uri=http://localhost:" + PORT + "&prompt=select_account", false),
                 AuthTokenResponse.class
         );
 
         if (res == null) return new LoginData();
 
-        String accessToken = res.access_token;
+        final String accessToken = res.access_token;
         refreshToken = res.refresh_token;
 
         // XBL
-        XblXstsResponse xblRes = gson.fromJson(
+        final XblXstsResponse xblRes = gson.fromJson(
                 Browser.postExternal("https://user.auth.xboxlive.com/user/authenticate",
                         "{\"Properties\":{\"AuthMethod\":\"RPS\",\"SiteName\":\"user.auth.xboxlive.com\",\"RpsTicket\":\"d=" + accessToken + "\"},\"RelyingParty\":\"http://auth.xboxlive.com\",\"TokenType\":\"JWT\"}", true),
                 XblXstsResponse.class);
@@ -90,7 +140,7 @@ public class MicrosoftLogin {
         if (xblRes == null) return new LoginData();
 
         // XSTS
-        XblXstsResponse xstsRes = gson.fromJson(
+        final XblXstsResponse xstsRes = gson.fromJson(
                 Browser.postExternal("https://xsts.auth.xboxlive.com/xsts/authorize",
                         "{\"Properties\":{\"SandboxId\":\"RETAIL\",\"UserTokens\":[\"" + xblRes.Token + "\"]},\"RelyingParty\":\"rp://api.minecraftservices.com/\",\"TokenType\":\"JWT\"}", true),
                 XblXstsResponse.class);
@@ -98,7 +148,7 @@ public class MicrosoftLogin {
         if (xstsRes == null) return new LoginData();
 
         // Minecraft
-        McResponse mcRes = gson.fromJson(
+        final McResponse mcRes = gson.fromJson(
                 Browser.postExternal("https://api.minecraftservices.com/authentication/login_with_xbox",
                         "{\"identityToken\":\"XBL3.0 x=" + xblRes.DisplayClaims.xui[0].uhs + ";" + xstsRes.Token + "\"}", true),
                 McResponse.class);
@@ -106,14 +156,14 @@ public class MicrosoftLogin {
         if (mcRes == null) return new LoginData();
 
         // Check game ownership
-        GameOwnershipResponse gameOwnershipRes = gson.fromJson(
-                Browser.getBearerResponse("https://api.minecraftservices.com/entitlements/mcstore", mcRes.access_token),
-                GameOwnershipResponse.class);
-
-        if (gameOwnershipRes == null || !gameOwnershipRes.hasGameOwnership()) return new LoginData();
+//        final GameOwnershipResponse gameOwnershipRes = gson.fromJson(
+//                Browser.getBearerResponse("https://api.minecraftservices.com/entitlements/mcstore", mcRes.access_token),
+//                GameOwnershipResponse.class);
+//
+//        if (gameOwnershipRes == null || !gameOwnershipRes.hasGameOwnership()) return new LoginData();
 
         // Profile
-        ProfileResponse profileRes = gson.fromJson(
+        final ProfileResponse profileRes = gson.fromJson(
                 Browser.getBearerResponse("https://api.minecraftservices.com/minecraft/profile", mcRes.access_token),
                 ProfileResponse.class);
 
@@ -131,7 +181,7 @@ public class MicrosoftLogin {
             server.createContext("/", new Handler());
             server.setExecutor(executor);
             server.start();
-        } catch (IOException e) {
+        } catch (final IOException e) {
             e.printStackTrace();
         }
     }
@@ -147,14 +197,14 @@ public class MicrosoftLogin {
 
     private static class Handler implements HttpHandler {
         @Override
-        public void handle(HttpExchange req) throws IOException {
+        public void handle(final HttpExchange req) throws IOException {
             if (req.getRequestMethod().equals("GET")) {
                 // Login
-                List<NameValuePair> query = URLEncodedUtils.parse(req.getRequestURI(), StandardCharsets.UTF_8.name());
+                final List<NameValuePair> query = URLEncodedUtils.parse(req.getRequestURI(), StandardCharsets.UTF_8.name());
 
                 boolean ok = false;
 
-                for (NameValuePair pair : query) {
+                for (final NameValuePair pair : query) {
                     if (pair.getName().equals("code")) {
                         handleCode(pair.getValue());
 
@@ -164,17 +214,17 @@ public class MicrosoftLogin {
                 }
 
                 if (!ok) writeText(req, "Cannot authenticate.");
-                else writeText(req, "<html>You may now close this page.<script>close()</script></html>");
+                else writeText(req, "<html>You may now close this page, if you didn't specify an account then clear your cookies to select an individual one.</html>");
             }
 
             stopServer();
         }
 
-        private void handleCode(String code) {
+        private void handleCode(final String code) {
             //System.out.println(code);
-            String response = Browser.postExternal("https://login.live.com/oauth20_token.srf",
+            final String response = Browser.postExternal("https://login.live.com/oauth20_token.srf",
                     "client_id=" + CLIENT_ID + "&code=" + code + "&client_secret=" + CLIENT_SECRET + "&grant_type=authorization_code&redirect_uri=http://localhost:" + PORT, false);
-            AuthTokenResponse res = gson.fromJson(
+            final AuthTokenResponse res = gson.fromJson(
                     response,
                     AuthTokenResponse.class);
 
@@ -182,8 +232,8 @@ public class MicrosoftLogin {
             else callback.accept(res.refresh_token);
         }
 
-        private void writeText(HttpExchange req, String text) throws IOException {
-            OutputStream out = req.getResponseBody();
+        private void writeText(final HttpExchange req, final String text) throws IOException {
+            final OutputStream out = req.getResponseBody();
 
             req.getResponseHeaders().add("Content-Type", "text/html; charset=utf-8");
             req.sendResponseHeaders(200, text.length());
@@ -224,7 +274,7 @@ public class MicrosoftLogin {
         }
     }
 
-    private static class McResponse {
+    public static class McResponse {
         @Expose
         @SerializedName("access_token")
         public String access_token;
@@ -244,15 +294,17 @@ public class MicrosoftLogin {
         private boolean hasGameOwnership() {
             boolean hasProduct = false;
             boolean hasGame = false;
-            for (Item item : items) {
+
+            for (final Item item : items) {
                 if (item.name.equals("product_minecraft")) hasProduct = true;
                 else if (item.name.equals("game_minecraft")) hasGame = true;
             }
+
             return hasProduct && hasGame;
         }
     }
 
-    private static class ProfileResponse {
+    public static class ProfileResponse {
         @Expose
         @SerializedName("id")
         public String id;
@@ -260,5 +312,4 @@ public class MicrosoftLogin {
         @SerializedName("name")
         public String name;
     }
-
 }

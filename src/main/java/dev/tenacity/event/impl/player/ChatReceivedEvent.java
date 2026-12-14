@@ -1,11 +1,9 @@
 package dev.tenacity.event.impl.player;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.CancellableEvent;
 import net.minecraft.util.IChatComponent;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
 
-public class ChatReceivedEvent extends Event {
+public class ChatReceivedEvent extends CancellableEvent {
 
     /**
      * Introduced in 1.8:
@@ -23,7 +21,6 @@ public class ChatReceivedEvent extends Event {
         this.rawMessage = message.getUnformattedText();
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public String getRawMessage() {
         return rawMessage;
     }

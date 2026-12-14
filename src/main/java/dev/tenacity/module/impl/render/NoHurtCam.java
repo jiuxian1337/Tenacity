@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.render.HurtCamEvent;
 import dev.tenacity.module.Category;
 import dev.tenacity.module.Module;
@@ -10,9 +11,9 @@ public class NoHurtCam extends Module {
         super("NoHurtCam", Category.RENDER, "removes shaking after being hit");
     }
 
-    @Override
+    @EventTarget
     public void onHurtCamEvent(HurtCamEvent e) {
-        e.cancel();
+        e.setCancelled(true);
     }
 
 }

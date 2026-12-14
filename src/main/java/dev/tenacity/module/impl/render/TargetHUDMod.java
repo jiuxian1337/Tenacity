@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.utils.tuples.Pair;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.render.PreRenderEvent;
@@ -58,7 +59,7 @@ public class TargetHUDMod extends Module {
 
     private Vector4f targetVector;
 
-    @Override
+    @EventTarget
     public void onRender3DEvent(Render3DEvent event) {
         if (trackTarget.isEnabled() && target != null) {
             for (Entity entity : mc.theWorld.loadedEntityList) {
@@ -73,7 +74,7 @@ public class TargetHUDMod extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onPreRenderEvent(PreRenderEvent event) {
         TargetHUD currentTargetHUD = TargetHUD.get(targetHud.getMode());
         drag.setWidth(currentTargetHUD.getWidth());
@@ -127,7 +128,7 @@ public class TargetHUDMod extends Module {
 
     }
 
-    @Override
+    @EventTarget
     public void onRender2DEvent(Render2DEvent e) {
         this.setSuffix(targetHud.getMode());
         boolean tracking = trackTarget.isEnabled() && targetVector != null && target != mc.thePlayer;
@@ -161,7 +162,7 @@ public class TargetHUDMod extends Module {
     }
 
 
-    @Override
+    @EventTarget
     public void onShaderEvent(ShaderEvent e) {
         float x = drag.getX(), y = drag.getY();
         float trackScale = 1;

@@ -4,7 +4,7 @@ import java.util.Arrays;
 
 public class Start {
     public static void main(String[] args) {
-        String assetsDir = System.getProperty("tenacity.assetsDir", "assets");
+        String assetsDir = System.getProperty("tenacity.assetsDir", "run/assets");
         Main.main(concat(new String[]{"--version", "mcp", "--accessToken", "0", "--assetsDir", assetsDir, "--assetIndex", "1.8", "--userProperties", "{}"}, args));
     }
 

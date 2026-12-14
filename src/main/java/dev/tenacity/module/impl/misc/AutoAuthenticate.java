@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.misc;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.game.WorldEvent;
 import dev.tenacity.event.impl.player.ChatReceivedEvent;
@@ -36,7 +37,7 @@ public class AutoAuthenticate extends Module {
         this.addSettings(delay, password);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
         if (this.runAt < System.currentTimeMillis() && this.runCommand != null) {
             animation.setDirection(Direction.BACKWARDS);
@@ -45,7 +46,7 @@ public class AutoAuthenticate extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onChatReceivedEvent(ChatReceivedEvent event) {
         String msg = event.message.getUnformattedText();
         String password = this.password.getString();
@@ -59,7 +60,7 @@ public class AutoAuthenticate extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRender2DEvent(Render2DEvent event) {
         if ((this.runAt > System.currentTimeMillis() && this.runCommand != null) || !animation.isDone()) {
             if (hudMod == null) {
@@ -85,7 +86,7 @@ public class AutoAuthenticate extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onWorldEvent(WorldEvent event) {
         reset();
     }

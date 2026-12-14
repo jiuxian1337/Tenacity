@@ -16,15 +16,20 @@ repositories {
     mavenCentral()
 
     maven {
+        name = "Clover"
+        url = uri("https://maven.cloverclient.com/releases")
+        content {
+            includeGroup("pl.tomgirl")
+        }
+    }
+
+    maven {
         name = "MinecraftLibraries"
         url = uri("https://libraries.minecraft.net/")
         content {
             includeGroup("com.mojang")
             includeGroup("com.paulscode")
-            includeGroup("net.java.jinput")
-            includeGroup("net.java.jutils")
             includeGroup("oshi-project")
-            includeGroup("org.lwjgl.lwjgl")
             includeGroup("tv.twitch")
         }
     }
@@ -48,7 +53,7 @@ repositories {
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(8))
+        languageVersion.set(JavaLanguageVersion.of(21))
     }
 }
 
@@ -57,15 +62,14 @@ application {
 }
 
 dependencies {
-    implementation("org.lwjgl.lwjgl:lwjgl:2.9.4-nightly-20150209")
-    implementation("org.lwjgl.lwjgl:lwjgl_util:2.9.4-nightly-20150209")
-    runtimeOnly("net.java.jinput:jinput:2.0.5")
-    implementation("net.java.jutils:jutils:1.0.0")
+    implementation("pl.tomgirl:pylon:0.3.3")
     implementation("com.mojang:authlib:1.5.21")
     implementation("com.paulscode:codecjorbis:20101023")
     implementation("com.paulscode:codecwav:20101023")
     implementation("com.paulscode:libraryjavasound:20101123")
-    implementation("com.paulscode:librarylwjglopenal:20100824")
+    implementation("com.paulscode:librarylwjglopenal:20100824") {
+        exclude(group = "org.lwjgl.lwjgl")
+    }
     implementation("com.paulscode:soundsystem:20120107")
     implementation("oshi-project:oshi-core:1.1")
     implementation("net.sf.jopt-simple:jopt-simple:5.0.4")
@@ -103,49 +107,24 @@ dependencies {
     implementation("com.viaversion:viabackwards:4.4.2")
     implementation("com.viaversion:viarewind-core:2.0.3-SNAPSHOT")
 
-    compileOnly("org.projectlombok:lombok:1.18.24")
-    annotationProcessor("org.projectlombok:lombok:1.18.24")
+    implementation("org.openjdk.nashorn:nashorn-core:15.7")
 
-    compileOnly(files("libs/IntentGuard-Annotations-1.0.jar"))
+    compileOnly("org.projectlombok:lombok:1.18.48")
+    annotationProcessor("org.projectlombok:lombok:1.18.48")
 }
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-}
-
-tasks.processResources {
-    from("assets") {
-        into("assets")
-    }
-}
-
-val nativesPlatform = providers.gradleProperty("targetOs").getOrElse(
-    when {
-        System.getProperty("os.name").lowercase().contains("win") -> "windows"
-        System.getProperty("os.name").lowercase().contains("mac") -> "osx"
-        else -> "linux"
-    }
-)
-
-val natives = configurations.create("natives") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-}
-
-dependencies {
-    natives("org.lwjgl.lwjgl:lwjgl-platform:2.9.4-nightly-20150209:natives-$nativesPlatform")
-    natives("net.java.jinput:jinput-platform:2.0.5:natives-$nativesPlatform")
-}
-
-val nativesDir = layout.buildDirectory.dir("natives")
-
-val extractNatives = tasks.register<Sync>("extractNatives") {
-    from(natives.elements.map { elements -> elements.map { zipTree(it.asFile) } })
-    into(nativesDir)
+    options.release.set(21)
 }
 
 val mcVersion = "1.8.9"
-val mcAssetsDir = gradle.gradleUserHomeDir.resolve("caches/tenacity-mc-assets/$mcVersion/assets")
+
+// 运行目录：项目根目录/run，游戏运行过程中生成的文件（日志、存档、截图等）都落在这里
+val runDir = File(projectDir, "run")
+
+// Minecraft 运行时资源（音效/音乐/多语言/图标）的下载目录：项目根目录/run/assets
+val mcAssetsDir = File(runDir, "assets")
 
 fun download(url: String, file: File) {
     file.parentFile.mkdirs()
@@ -196,10 +175,13 @@ tasks.jar {
 fun JavaExec.minecraftRuntime() {
     mainClass.set("Start")
     classpath = sourceSets.main.get().runtimeClasspath
-    workingDir = projectDir
-    dependsOn(extractNatives, downloadMcAssets)
+    workingDir = runDir
+    dependsOn(downloadMcAssets)
+    doFirst {
+        // Gradle 不会自动创建 workingDir，这里在启动前保证运行目录存在
+        runDir.mkdirs()
+    }
     jvmArgs(
-        "-Djava.library.path=${nativesDir.get().asFile.absolutePath}",
         "-Dtenacity.assetsDir=${mcAssetsDir.absolutePath}"
     )
 }

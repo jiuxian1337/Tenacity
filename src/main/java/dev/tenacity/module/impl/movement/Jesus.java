@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.movement;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.player.BoundingBoxEvent;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
@@ -18,7 +20,7 @@ public final class Jesus extends Module {
         this.addSettings(mode);
     }
 
-    @Override
+    @EventTarget
     public void onBoundingBoxEvent(BoundingBoxEvent event) {
         if(event.getBlock().getMaterial().isLiquid()) {
             final AxisAlignedBB axisAlignedBB = AxisAlignedBB.fromBounds(-5, -1, -5, 5, 1, 5).offset(event.getBlockPos().getX(), event.getBlockPos().getY(), event.getBlockPos().getZ());
@@ -27,10 +29,10 @@ public final class Jesus extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
         setSuffix(mode.getMode());
-        if(event.isPre()) {
+        if(event.getType() == EventType.PRE) {
             if(shouldJesus) {
                 switch(mode.getMode()) {
                     case "Verus":

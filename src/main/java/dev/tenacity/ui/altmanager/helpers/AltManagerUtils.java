@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 public class AltManagerUtils implements Utils {
 
@@ -36,16 +37,17 @@ public class AltManagerUtils implements Utils {
     public AltManagerUtils() {
         if (!altsFile.exists()) {
             try {
-                if (altsFile.getParentFile().mkdirs()) {
-                    altsFile.createNewFile();
-                }
+                altsFile.getParentFile().mkdirs();
+                altsFile.createNewFile();
             } catch (IOException e) {
                 e.printStackTrace();
             }
         }
         try {
             byte[] content = Files.readAllBytes(altsFile.toPath());
-            alts = new ArrayList<>(Arrays.asList(new Gson().fromJson(new String(content), Alt[].class)));
+            String json = new String(content, StandardCharsets.UTF_8);
+            Alt[] loadedAlts = json.isBlank() ? new Alt[0] : new Gson().fromJson(json, Alt[].class);
+            alts = new ArrayList<>(Arrays.asList(loadedAlts == null ? new Alt[0] : loadedAlts));
             alts.forEach(this::getHead);
         } catch (IOException e) {
             e.printStackTrace();
@@ -88,27 +90,23 @@ public class AltManagerUtils implements Utils {
     }
 
 
-    public void login(TextField username, TextField password) {
+    public void login(TextField username) {
         String usernameS;
-        String passwordS;
         if (username.getText().contains(":")) {
             String[] combo = username.getText().split(":");
             usernameS = combo[0];
-            passwordS = combo[1];
         } else {
             usernameS = username.getText();
-            passwordS = password.getText();
         }
-        boolean microsoft = Alt.currentLoginMethod == Alt.AltType.MICROSOFT;
 
-        if (usernameS.isEmpty() && passwordS.isEmpty()) return;
+        if (usernameS.isEmpty()) return;
 
-        loginWithString(usernameS, passwordS, false);
+        loginWithString(usernameS, "", false);
     }
 
 
-    public void microsoftLoginAsync(String email, String password) {
-        microsoftLoginAsync(null, email, password);
+    public void microsoftLoginAsync() {
+        microsoftLoginAsync(null, "", "");
     }
 
 
@@ -120,18 +118,30 @@ public class AltManagerUtils implements Utils {
         Alt finalAlt = alt;
         Multithreading.runAsync(() -> {
             CompletableFuture<Session> future = new CompletableFuture<>();
-            MicrosoftLogin.getRefreshToken(refreshToken -> {
-                if (refreshToken != null) {
-                    MicrosoftLogin.LoginData login = MicrosoftLogin.login(refreshToken);
-                    future.complete(new Session(login.username, login.uuid, login.mcToken, "microsoft"));
+            MicrosoftLogin.getRefreshTokenAndOpenBrowser(refreshToken -> {
+                if (refreshToken == null) {
+                    future.complete(null);
+                    return;
                 }
+                MicrosoftLogin.LoginData login = MicrosoftLogin.login(refreshToken);
+                if (!login.isGood()) {
+                    future.complete(null);
+                    return;
+                }
+                future.complete(new Session(login.username, login.uuid, login.mcToken, refreshToken, "microsoft"));
             });
-            Session auth = future.join();
+            Session auth;
+            try {
+                auth = future.join();
+            } catch (CompletionException exception) {
+                auth = null;
+            }
             if (auth != null) {
                 mc.session = auth;
                 finalAlt.uuid = auth.getPlayerID();
                 finalAlt.altType = Alt.AltType.MICROSOFT;
                 finalAlt.username = auth.getUsername();
+                finalAlt.password = auth.getRefreshToken();
                 if (auth.getUsername() == null) {
                     NotificationManager.post(NotificationType.WARNING, "Alt Manager", "Please set an username on your Minecraft account!", 12);
                 }

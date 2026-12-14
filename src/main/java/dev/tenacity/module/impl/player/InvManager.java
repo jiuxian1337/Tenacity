@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.player;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.network.PacketSendEvent;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
@@ -73,9 +75,9 @@ public class InvManager extends Module {
         addSettings(options, delay, slotWeapon, slotPick, slotAxe, slotShovel, slotBow, slotBlock, slotGapple);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
-        if (e.isPost() || canContinue()) return;
+        if (e.getType() == EventType.POST || canContinue()) return;
         if (!mc.thePlayer.isUsingItem() && (mc.currentScreen == null || mc.currentScreen instanceof GuiChat || mc.currentScreen instanceof GuiInventory || mc.currentScreen instanceof GuiIngameMenu)) {
             if (isReady()) {
                 Slot slot = ItemType.WEAPON.getSlot();
@@ -94,13 +96,13 @@ public class InvManager extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onPacketSendEvent(PacketSendEvent e) {
         if (isInvOpen) {
             Packet<?> packet = e.getPacket();
             if ((packet instanceof C16PacketClientStatus && ((C16PacketClientStatus) packet).getStatus() == C16PacketClientStatus.EnumState.OPEN_INVENTORY_ACHIEVEMENT)
                     || packet instanceof C0DPacketCloseWindow) {
-                e.cancel();
+                e.setCancelled(true);
             } else if (packet instanceof C02PacketUseEntity) {
                 fakeClose();
             }

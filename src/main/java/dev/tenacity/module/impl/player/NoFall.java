@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.player;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.network.PacketReceiveEvent;
 import dev.tenacity.event.impl.network.PacketSendEvent;
 import dev.tenacity.event.impl.player.BoundingBoxEvent;
@@ -27,9 +29,9 @@ public final class NoFall extends Module {
         this.addSettings(mode);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
-        if (event.isPre()) {
+        if (event.getType() == EventType.PRE) {
             this.setSuffix(mode.getMode());
             if (mc.thePlayer.fallDistance > 3.0 && isBlockUnder()) {
                 switch (mode.getMode()) {
@@ -45,7 +47,7 @@ public final class NoFall extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onBoundingBoxEvent(BoundingBoxEvent event) {
         if(mode.is("Verus") && mc.thePlayer.fallDistance > 2) {
             final AxisAlignedBB axisAlignedBB = AxisAlignedBB.fromBounds(-5, -1, -5, 5, 1, 5).offset(event.getBlockPos().getX(), event.getBlockPos().getY(), event.getBlockPos().getZ());

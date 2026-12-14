@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.player;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.event.impl.player.SlowDownEvent;
 import dev.tenacity.module.Category;
@@ -23,18 +25,18 @@ public class NoSlow extends Module {
         this.addSettings(mode);
     }
 
-    @Override
+    @EventTarget
     public void onSlowDownEvent(SlowDownEvent event) {
-        event.cancel();
+        event.setCancelled(true);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
         this.setSuffix(mode.getMode());
         switch (mode.getMode()) {
             case "Watchdog":
                 if (mc.thePlayer.onGround && mc.thePlayer.isUsingItem() && MovementUtils.isMoving()) {
-                    if (e.isPre()) {
+                    if (e.getType() == EventType.PRE) {
                         mc.thePlayer.sendQueue.addToSendQueue(new C09PacketHeldItemChange(mc.thePlayer.inventory.currentItem));
                         synced = true;
                     } else {
@@ -49,7 +51,7 @@ public class NoSlow extends Module {
                 break;
             case "NCP":
                 if (MovementUtils.isMoving() && mc.thePlayer.isUsingItem()) {
-                    if (e.isPre()) {
+                    if (e.getType() == EventType.PRE) {
                         PacketUtils.sendPacket(new C07PacketPlayerDigging(C07PacketPlayerDigging.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, EnumFacing.DOWN));
                     } else {
                         PacketUtils.sendPacket(new C08PacketPlayerBlockPlacement(mc.thePlayer.getCurrentEquippedItem()));

@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.movement;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.event.impl.player.StepConfirmEvent;
 import dev.tenacity.module.Category;
@@ -29,7 +30,7 @@ public final class Step extends Module {
         this.addSettings(mode, height, timer);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent event) {
         setSuffix(mode.getMode());
         if(mc.thePlayer.onGround) {
@@ -44,7 +45,7 @@ public final class Step extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onStepConfirmEvent(StepConfirmEvent event) {
         double diffY = mc.thePlayer.getEntityBoundingBox().minY - mc.thePlayer.posY;
         if(diffY > 0.625f && diffY <= 1.5f && mc.thePlayer.onGround) {

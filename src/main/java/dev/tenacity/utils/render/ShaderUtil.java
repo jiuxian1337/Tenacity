@@ -8,6 +8,7 @@ import net.minecraft.util.ResourceLocation;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.opengl.GL20.*;
@@ -21,46 +22,46 @@ public class ShaderUtil implements Utils {
             int fragmentShaderID;
             switch (fragmentShaderLoc) {
                 case "kawaseUpGlow":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(kawaseUpGlow.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(kawaseUpGlow.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "glow":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(glowShader.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(glowShader.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "chams":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(chams.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(chams.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "roundRectTexture":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(roundRectTexture.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(roundRectTexture.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "roundRectOutline":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(roundRectOutline.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(roundRectOutline.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "kawaseUpBloom":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(kawaseUpBloom.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(kawaseUpBloom.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "kawaseDownBloom":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(kawaseDownBloom.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(kawaseDownBloom.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "kawaseUp":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(kawaseUp.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(kawaseUp.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "kawaseDown":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(kawaseDown.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(kawaseDown.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "gradientMask":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(gradientMask.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(gradientMask.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "mask":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(mask.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(mask.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "gradient":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(gradient.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(gradient.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "roundedRect":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(roundedRect.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(roundedRect.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 case "roundedRectGradient":
-                    fragmentShaderID = createShader(new ByteArrayInputStream(roundedRectGradient.getBytes()), GL_FRAGMENT_SHADER);
+                    fragmentShaderID = createShader(new ByteArrayInputStream(roundedRectGradient.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
                     break;
                 default:
                     fragmentShaderID = createShader(mc.getResourceManager().getResource(new ResourceLocation(fragmentShaderLoc)).getInputStream(), GL_FRAGMENT_SHADER);
@@ -87,7 +88,7 @@ public class ShaderUtil implements Utils {
 
     public ShaderUtil(String fragmentShadersrc, boolean notUsed) {
         int program = glCreateProgram();
-        int fragmentShaderID = createShader(new ByteArrayInputStream(fragmentShadersrc.getBytes()), GL_FRAGMENT_SHADER);
+        int fragmentShaderID = createShader(new ByteArrayInputStream(fragmentShadersrc.getBytes(StandardCharsets.UTF_8)), GL_FRAGMENT_SHADER);
         int vertexShaderID = 0;
         try {
             vertexShaderID = createShader(mc.getResourceManager().getResource(new ResourceLocation("Tenacity/Shaders/vertex.vsh")).getInputStream(), GL_VERTEX_SHADER);

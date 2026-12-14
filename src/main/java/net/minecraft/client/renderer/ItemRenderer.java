@@ -461,7 +461,7 @@ public class ItemRenderer {
                                                 (equipProg, swingProg) -> transformFirstPersonItem(equipProg, swingProgress),
                                                 this::doBlockTransformations, swingProgress, f);
 
-                                        Tenacity.INSTANCE.getEventProtocol().handleEvent(blockRenderEvent);
+                                        Tenacity.INSTANCE.getEventManager().call(blockRenderEvent);
                                         break;
                                 }
                             } else {

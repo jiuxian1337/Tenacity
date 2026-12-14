@@ -1,8 +1,8 @@
 package dev.tenacity.event.impl.render;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.CancellableEvent;
 
-public class HurtCamEvent extends Event {
+public class HurtCamEvent extends CancellableEvent {
 
     public HurtCamEvent() {
     }

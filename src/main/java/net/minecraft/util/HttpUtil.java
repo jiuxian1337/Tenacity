@@ -12,6 +12,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.*;
 import java.net.*;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.concurrent.Executors;
@@ -91,16 +92,17 @@ public class HttpUtil
             HttpURLConnection httpurlconnection = (HttpURLConnection)url.openConnection(proxy);
             httpurlconnection.setRequestMethod("POST");
             httpurlconnection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-            httpurlconnection.setRequestProperty("Content-Length", "" + content.getBytes().length);
+            byte[] contentBytes = content.getBytes(StandardCharsets.UTF_8);
+            httpurlconnection.setRequestProperty("Content-Length", "" + contentBytes.length);
             httpurlconnection.setRequestProperty("Content-Language", "en-US");
             httpurlconnection.setUseCaches(false);
             httpurlconnection.setDoInput(true);
             httpurlconnection.setDoOutput(true);
             DataOutputStream dataoutputstream = new DataOutputStream(httpurlconnection.getOutputStream());
-            dataoutputstream.writeBytes(content);
+            dataoutputstream.write(contentBytes);
             dataoutputstream.flush();
             dataoutputstream.close();
-            BufferedReader bufferedreader = new BufferedReader(new InputStreamReader(httpurlconnection.getInputStream()));
+            BufferedReader bufferedreader = new BufferedReader(new InputStreamReader(httpurlconnection.getInputStream(), StandardCharsets.UTF_8));
             StringBuffer stringbuffer = new StringBuffer();
             String s;
 
@@ -315,7 +317,7 @@ public class HttpUtil
     {
         HttpURLConnection httpurlconnection = (HttpURLConnection)url.openConnection();
         httpurlconnection.setRequestMethod("GET");
-        BufferedReader bufferedreader = new BufferedReader(new InputStreamReader(httpurlconnection.getInputStream()));
+        BufferedReader bufferedreader = new BufferedReader(new InputStreamReader(httpurlconnection.getInputStream(), StandardCharsets.UTF_8));
         StringBuilder stringbuilder = new StringBuilder();
         String s;
 

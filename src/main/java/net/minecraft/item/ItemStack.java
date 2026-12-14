@@ -22,8 +22,6 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.stats.StatList;
 import net.minecraft.util.*;
 import net.minecraft.world.World;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
 
 import java.text.DecimalFormat;
 import java.util.List;
@@ -36,7 +34,7 @@ public final class ItemStack {
     /**
      * Size of the stack.
      */
-    public int stackSize;
+    public int stackSize, realStackSize, ticksSinceModified = 9999999;
 
     /**
      * Number of animation frames to go when receiving an item (by walking into it, for example).
@@ -421,6 +419,11 @@ public final class ItemStack {
             --this.animationsToGo;
         }
 
+        this.ticksSinceModified++;
+        if (this.ticksSinceModified >= 20) {
+            this.realStackSize = stackSize;
+        }
+
         this.item.onUpdate(this, worldIn, entityIn, inventorySlot, isCurrentItem);
     }
 
@@ -491,7 +494,6 @@ public final class ItemStack {
     /**
      * returns the display name of the itemstack
      */
-    @Exclude(Strategy.NAME_REMAPPING)
     public String getDisplayName() {
         String s = this.getItem().getItemStackDisplayName(this);
 
@@ -712,7 +714,6 @@ public final class ItemStack {
         return list;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean hasEffect() {
         return this.getItem().hasEffect(this);
     }
@@ -728,7 +729,6 @@ public final class ItemStack {
         return !this.getItem().isItemTool(this) ? false : !this.isItemEnchanted();
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public boolean isItemTool() {
         return this.getItem().isItemTool(this);
     }

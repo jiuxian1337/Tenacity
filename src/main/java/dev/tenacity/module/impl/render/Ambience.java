@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.game.TickEvent;
 import dev.tenacity.event.impl.network.PacketReceiveEvent;
 import dev.tenacity.module.Category;
@@ -29,7 +30,7 @@ public class Ambience extends Module {
 
     String mode = "";
 
-    @Override
+    @EventTarget
     public void onTickEvent(TickEvent event) {
         if (mc.theWorld != null) {
 
@@ -87,10 +88,10 @@ public class Ambience extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onPacketReceiveEvent(PacketReceiveEvent e) {
         if (e.getPacket() instanceof S03PacketTimeUpdate) {
-            e.cancel();
+            e.setCancelled(true);
         }
     }
 

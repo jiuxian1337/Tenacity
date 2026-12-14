@@ -1,6 +1,6 @@
 package dev.tenacity.event.impl.player;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.CancellableEvent;
 import dev.tenacity.utils.player.MovementUtils;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -11,7 +11,7 @@ import net.minecraft.client.entity.EntityPlayerSP;
 @Getter
 @Setter
 @AllArgsConstructor
-public class PlayerMoveUpdateEvent extends Event {
+public class PlayerMoveUpdateEvent extends CancellableEvent {
 
     private float strafe, forward, friction, yaw, pitch;
 

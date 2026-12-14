@@ -1,6 +1,6 @@
 package dev.tenacity.event.impl.player;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.CancellableEvent;
 
-public class BlockEvent extends Event {
+public class BlockEvent extends CancellableEvent {
 }

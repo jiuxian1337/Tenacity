@@ -2,6 +2,7 @@ package dev.tenacity.utils.misc;
 
 import dev.tenacity.module.Module;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
@@ -24,7 +25,7 @@ public class StringUtils {
     }
 
     public static String b64(Object o) {
-        return Base64.getEncoder().encodeToString(String.valueOf(o).getBytes());
+        return Base64.getEncoder().encodeToString(String.valueOf(o).getBytes(StandardCharsets.UTF_8));
     }
 
 }

@@ -1,6 +1,6 @@
 package dev.tenacity.event.impl.player;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.Event;
 
-public class StepConfirmEvent extends Event {
+public class StepConfirmEvent implements Event {
 }

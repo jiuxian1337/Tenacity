@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.combat;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
 import dev.tenacity.module.Module;
@@ -24,9 +26,9 @@ public class AutoHead extends Module {
         this.addSettings(delay, healPercent);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
-        if (mc.thePlayer != null && mc.theWorld != null && e.isPre()
+        if (mc.thePlayer != null && mc.theWorld != null && e.getType() == EventType.PRE
                 && !(mc.thePlayer.isPotionActive(Potion.moveSpeed) && mc.thePlayer.isPotionActive(Potion.regeneration))
                 && (mc.thePlayer.getHealth() / mc.thePlayer.getMaxHealth()) * 100 <= healPercent.getValue()
                 && timer.hasTimeElapsed(delay.getValue().longValue())) {

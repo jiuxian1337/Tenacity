@@ -1,8 +1,6 @@
 package dev.tenacity.ui.mainmenu;
 
 import dev.tenacity.Tenacity;
-import dev.tenacity.intent.api.account.IntentAccount;
-import dev.tenacity.intent.cloud.Cloud;
 import dev.tenacity.ui.Screen;
 import dev.tenacity.ui.altmanager.helpers.Alt;
 import dev.tenacity.ui.altmanager.panels.LoginPanel;
@@ -200,7 +198,6 @@ public class CustomMainMenu extends GuiScreen {
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) {
-        LoginPanel.cracked = Cloud.getApiKey() == null;
         buttons.forEach(button -> button.mouseClicked(mouseX, mouseY, mouseButton));
         textButtons.forEach(button -> button.mouseClicked(mouseX, mouseY, mouseButton));
     }

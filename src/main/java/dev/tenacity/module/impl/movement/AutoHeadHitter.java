@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.movement;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.event.impl.player.MotionEvent;
 import dev.tenacity.module.Category;
 import dev.tenacity.module.Module;
@@ -23,9 +25,9 @@ public class AutoHeadHitter extends Module {
         addSettings(onlyWhileJumping, ignoreIfSneaking, jps);
     }
 
-    @Override
+    @EventTarget
     public void onMotionEvent(MotionEvent e) {
-        if (e.isPre()) {
+        if (e.getType() == EventType.PRE) {
             if ((onlyWhileJumping.isEnabled() && !mc.gameSettings.keyBindJump.isKeyDown())
                     || (ignoreIfSneaking.isEnabled() && mc.thePlayer.isSneaking())
                     || mc.currentScreen != null

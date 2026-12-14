@@ -1,6 +1,6 @@
 package dev.tenacity.event.impl.render;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.Event;
 
-public class PreRenderEvent extends Event {
+public class PreRenderEvent implements Event {
 }

@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.render.Render2DEvent;
 import dev.tenacity.event.impl.render.ShaderEvent;
@@ -56,7 +57,7 @@ public class Radar extends Module {
                 size, playerColor, mobColor, animalColor, itemColor);
     }
 
-    @Override
+    @EventTarget
     public void onShaderEvent(ShaderEvent e) {
         float x = drag.getX(), y = drag.getY(), size = this.size.getValue().floatValue(), middleX = x + size / 2f, middleY = y + size / 2f;
         if (e.getBloomOptions().getSetting("Radar").isEnabled()) {
@@ -67,7 +68,7 @@ public class Radar extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRender2DEvent(Render2DEvent e) {
         getEntities();
         float x = drag.getX(), y = drag.getY(), size = this.size.getValue().floatValue(), middleX = x + size / 2f, middleY = y + size / 2f;

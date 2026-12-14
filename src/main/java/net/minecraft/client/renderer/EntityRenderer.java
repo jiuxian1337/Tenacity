@@ -589,7 +589,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
     private void hurtCameraEffect(float partialTicks) {
         if (this.mc.getRenderViewEntity() instanceof EntityLivingBase) {
             HurtCamEvent hurtCamEvent = new HurtCamEvent();
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(hurtCamEvent);
+            Tenacity.INSTANCE.getEventManager().call(hurtCamEvent);
 
             if (!hurtCamEvent.isCancelled()) {
                 EntityLivingBase entitylivingbase = (EntityLivingBase) this.mc.getRenderViewEntity();
@@ -1542,7 +1542,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
             this.renderCloudsCheck(renderglobal, partialTicks, pass);
         }
 
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(new Render3DEvent(partialTicks));
+        Tenacity.INSTANCE.getEventManager().call(new Render3DEvent(partialTicks));
 
         this.mc.mcProfiler.endStartSection("hand");
 

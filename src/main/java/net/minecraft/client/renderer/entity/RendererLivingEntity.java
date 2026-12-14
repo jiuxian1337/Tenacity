@@ -2,7 +2,7 @@ package net.minecraft.client.renderer.entity;
 
 import com.google.common.collect.Lists;
 import dev.tenacity.Tenacity;
-import dev.tenacity.intent.irc.IRCUtil;
+import dev.tenacity.event.api.EventType;
 import dev.tenacity.module.impl.render.CustomModel;
 import dev.tenacity.module.impl.render.ESP2D;
 import dev.tenacity.module.impl.render.TargetHUDMod;
@@ -104,8 +104,8 @@ public abstract class RendererLivingEntity<T extends EntityLivingBase> extends R
      * Renders the desired {@code T} type Entity.
      */
     public void doRender(T entity, double x, double y, double z, float entityYaw, float partialTicks) {
-        RendererLivingEntityEvent event = new RendererLivingEntityEvent(entity, this, partialTicks, x, y, z);
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(event);
+        RendererLivingEntityEvent event = new RendererLivingEntityEvent(EventType.PRE, entity, this, partialTicks, x, y, z);
+        Tenacity.INSTANCE.getEventManager().call(event);
         if (event.isCancelled()) return;
 
 
@@ -253,8 +253,8 @@ public abstract class RendererLivingEntity<T extends EntityLivingBase> extends R
             super.doRender(entity, x, y, z, entityYaw, partialTicks);
         }
 
-        event.setPost();
-        Tenacity.INSTANCE.getEventProtocol().handleEvent(event);
+        event.setType(EventType.POST);
+        Tenacity.INSTANCE.getEventManager().call(event);
     }
 
     protected boolean setScoreTeamColor(T entityLivingBaseIn) {
@@ -313,19 +313,19 @@ public abstract class RendererLivingEntity<T extends EntityLivingBase> extends R
 
             if (!this.bindEntityTexture(entitylivingbaseIn)) return;
             GL11.glDisable(GL11.GL_ALPHA_TEST);
-            RenderModelEvent renderModelEvent = new RenderModelEvent(entitylivingbaseIn,
+            RenderModelEvent renderModelEvent = new RenderModelEvent(EventType.PRE, entitylivingbaseIn,
                     () -> this.mainModel.render(entitylivingbaseIn, x, y, z, entityYaw, entityPitch, scaleFactor),
                     () -> this.renderLayers(entitylivingbaseIn, x, y, partialTicks, z, entityYaw, entityPitch, scaleFactor));
 
 
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(renderModelEvent);
+            Tenacity.INSTANCE.getEventManager().call(renderModelEvent);
 
             GL11.glEnable(GL11.GL_ALPHA_TEST);
 
             renderModelEvent.drawModel();
 
-            renderModelEvent.setPost();
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(renderModelEvent);
+            renderModelEvent.setType(EventType.POST);
+            Tenacity.INSTANCE.getEventManager().call(renderModelEvent);
 
 
             if (flag1) {
@@ -573,7 +573,7 @@ public abstract class RendererLivingEntity<T extends EntityLivingBase> extends R
     public void renderName(T entity, double x, double y, double z) {
         if (entity instanceof EntityPlayer) {
             NametagRenderEvent nametagRenderEvent = new NametagRenderEvent();
-            Tenacity.INSTANCE.getEventProtocol().handleEvent(nametagRenderEvent);
+            Tenacity.INSTANCE.getEventManager().call(nametagRenderEvent);
             if (nametagRenderEvent.isCancelled()) return;
         }
         if (esp2D == null) {
@@ -585,11 +585,7 @@ public abstract class RendererLivingEntity<T extends EntityLivingBase> extends R
             float f = entity.isSneaking() ? NAME_TAG_RANGE_SNEAK : NAME_TAG_RANGE;
 
             if (d0 < (double) (f * f)) {
-                String ircName = "";
-                if (IRCUtil.usersMap.containsKey(entity.getName())) {
-                    ircName = "§7(§d" + IRCUtil.usersMap.get(entity.getName()) + "§7)§r ";
-                }
-                String s = ircName + entity.getDisplayName().getFormattedText();
+                String s = entity.getDisplayName().getFormattedText();
 
                 float f1 = 0.02666667F;
                 GlStateManager.alphaFunc(516, 0.1F);

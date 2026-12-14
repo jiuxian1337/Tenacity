@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.misc;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.commands.impl.FriendCommand;
 import dev.tenacity.event.impl.game.TickEvent;
 import dev.tenacity.module.Category;
@@ -17,7 +18,7 @@ public class MCF extends Module {
         super("MCF", Category.MISC, "middle click friends");
     }
 
-    @Override
+    @EventTarget
     public void onTickEvent(TickEvent event) {
         if (mc.inGameHasFocus) {
             boolean down = mc.gameSettings.keyBindPickBlock.isKeyDown();

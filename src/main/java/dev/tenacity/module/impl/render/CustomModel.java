@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.utils.tuples.Pair;
 import dev.tenacity.event.impl.game.WorldEvent;
 import dev.tenacity.module.Category;
@@ -50,7 +51,7 @@ public class CustomModel extends Module {
         enabled = true;
     }
 
-    @Override
+    @EventTarget
     public void onWorldEvent(WorldEvent event) {
         entityColorMap.clear();
     }

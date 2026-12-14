@@ -1,5 +1,7 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.EventType;
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.render.Render2DEvent;
 import dev.tenacity.event.impl.render.Render3DEvent;
@@ -59,7 +61,7 @@ public class EntityEffects extends Module {
 
     private final List<Entity> entities = new ArrayList<>();
 
-    @Override
+    @EventTarget
     public void onRender3DEvent(Render3DEvent event) {
         entities.clear();
         for (final Entity entity : mc.theWorld.loadedEntityList) {
@@ -70,9 +72,9 @@ public class EntityEffects extends Module {
     }
 
 
-    @Override
+    @EventTarget
     public void onRenderModelEvent(RenderModelEvent event) {
-        if (event.isPost() && entities.contains(event.getEntity())) {
+        if (event.getType() == EventType.POST && entities.contains(event.getEntity())) {
             entityFramebuffer.bindFramebuffer(false);
             RenderUtil.resetColor();
             GlStateManager.enableCull();
@@ -88,7 +90,7 @@ public class EntityEffects extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onShaderEvent(ShaderEvent e) {
         if (e.isBloom() ? bloom.isEnabled() : blur.isEnabled()) {
             RenderUtil.setAlphaLimit(0);
@@ -105,7 +107,7 @@ public class EntityEffects extends Module {
         }
     }
 
-    @Override
+    @EventTarget
     public void onRender2DEvent(Render2DEvent event) {
         entityFramebuffer = RenderUtil.createFrameBuffer(entityFramebuffer);
         entityFramebuffer.framebufferClear();

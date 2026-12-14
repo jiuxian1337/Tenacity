@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.render.Render2DEvent;
 import dev.tenacity.event.impl.render.ShaderEvent;
@@ -44,7 +45,7 @@ public class Keystrokes extends Module {
     private Button keyBindRight;
     private Button keyBindJump;
 
-    @Override
+    @EventTarget
     public void onShaderEvent(ShaderEvent e) {
         if (keyBindForward == null) return;
         float offset = offsetValue.getValue().floatValue();
@@ -58,7 +59,7 @@ public class Keystrokes extends Module {
         keyBindJump.renderForEffects(x, y + increment * 2, width, size, e);
     }
 
-    @Override
+    @EventTarget
     public void onRender2DEvent(Render2DEvent e) {
         float offset = offsetValue.getValue().floatValue();
         dragging.setHeight((float) ((sizeValue.getValue() + offset) * 3) - offset);

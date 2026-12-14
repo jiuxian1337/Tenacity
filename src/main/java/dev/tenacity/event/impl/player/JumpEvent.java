@@ -1,6 +1,14 @@
 package dev.tenacity.event.impl.player;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.CancellableEvent;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.Setter;
 
-public class JumpEvent extends Event {
+@Getter
+@Setter
+@AllArgsConstructor
+public class JumpEvent extends CancellableEvent {
+    private float jumpMotion;
+    private float yaw;
 }

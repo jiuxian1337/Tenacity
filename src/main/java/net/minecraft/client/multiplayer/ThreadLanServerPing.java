@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ThreadLanServerPing extends Thread
@@ -32,7 +33,7 @@ public class ThreadLanServerPing extends Thread
     public void run()
     {
         String s = getPingResponse(this.motd, this.address);
-        byte[] abyte = s.getBytes();
+        byte[] abyte = s.getBytes(StandardCharsets.UTF_8);
 
         while (!this.isInterrupted() && this.isStopping)
         {

@@ -1,5 +1,6 @@
 package dev.tenacity.module.impl.render;
 
+import dev.tenacity.event.api.annotations.EventTarget;
 import dev.tenacity.utils.tuples.Pair;
 import dev.tenacity.Tenacity;
 import dev.tenacity.event.impl.render.Render3DEvent;
@@ -37,7 +38,7 @@ public class ChinaHat extends Module {
         this.addSettings(firstPerson, allPlayers, colorMode, color);
     }
 
-    @Override
+    @EventTarget
     public void onRender3DEvent(Render3DEvent event) {
         if (mc.thePlayer == null || mc.theWorld == null) return;
 

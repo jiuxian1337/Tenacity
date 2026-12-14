@@ -1,11 +1,9 @@
 package dev.tenacity.event.impl.render;
 
-import dev.tenacity.event.Event;
+import dev.tenacity.event.api.Event;
 import net.minecraft.client.gui.ScaledResolution;
-import store.intent.intentguard.annotation.Exclude;
-import store.intent.intentguard.annotation.Strategy;
 
-public class Render2DEvent extends Event {
+public class Render2DEvent implements Event {
 
     public ScaledResolution sr;
     private float width, height;
@@ -19,7 +17,6 @@ public class Render2DEvent extends Event {
         this.sr = sr;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public float getHeight() {
         return height;
     }
@@ -28,7 +25,6 @@ public class Render2DEvent extends Event {
         this.height = height;
     }
 
-    @Exclude(Strategy.NAME_REMAPPING)
     public float getWidth() {
         return width;
     }
