@@ -128,6 +128,12 @@ public class Config
     public static void initDisplay()
     {
         checkInitialized();
+
+        if (desktopDisplayMode == null)
+        {
+            desktopDisplayMode = Display.getDesktopDisplayMode();
+        }
+
         antialiasingLevel = gameSettings.ofAaLevel;
         checkDisplaySettings();
         checkDisplayMode();
@@ -1355,16 +1361,32 @@ public class Config
 
     public static DisplayMode getLargestDisplayMode()
     {
+        if (desktopDisplayMode == null)
+        {
+            desktopDisplayMode = Display.getDesktopDisplayMode();
+        }
+
         DisplayMode[] adisplaymode = getDisplayModes();
 
         if (adisplaymode != null && adisplaymode.length >= 1)
         {
             DisplayMode displaymode = adisplaymode[adisplaymode.length - 1];
+
+            if (displaymode == null)
+            {
+                return desktopDisplayMode != null ? desktopDisplayMode : Display.getDisplayMode();
+            }
+
+            if (desktopDisplayMode == null)
+            {
+                return displaymode;
+            }
+
             return desktopDisplayMode.getWidth() > displaymode.getWidth() ? desktopDisplayMode : (desktopDisplayMode.getWidth() == displaymode.getWidth() && desktopDisplayMode.getHeight() > displaymode.getHeight() ? desktopDisplayMode : displaymode);
         }
         else
         {
-            return desktopDisplayMode;
+            return desktopDisplayMode != null ? desktopDisplayMode : Display.getDisplayMode();
         }
     }
 
