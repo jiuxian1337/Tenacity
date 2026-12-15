@@ -5,6 +5,8 @@ import java.io.File
 import java.net.URI
 import java.security.MessageDigest
 import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.jar.JarOutputStream
 import java.util.zip.ZipEntry
@@ -15,8 +17,12 @@ plugins {
     application
 }
 
+val buildDate = LocalDate.now().format(DateTimeFormatter.ofPattern("yyMMdd"))
+val alphaVersion = "Alpha-$buildDate"
+val artifactName = "Tenacity$alphaVersion"
+
 group = "dev.tenacity"
-version = "5.1"
+version = alphaVersion
 
 repositories {
     mavenCentral()
@@ -65,6 +71,25 @@ java {
 
 application {
     mainClass.set("Start")
+}
+
+val generatedVersionDir = layout.buildDirectory.dir("generated/version")
+val generateVersion = tasks.register("generateVersion") {
+    inputs.property("version", alphaVersion)
+    outputs.dir(generatedVersionDir)
+    doLast {
+        val file = generatedVersionDir.get().file("dev/tenacity/BuildInfo.java").asFile
+        file.parentFile.mkdirs()
+        file.writeText("package dev.tenacity;\n\npublic final class BuildInfo {\n    public static final String VERSION = \"$alphaVersion\";\n}\n")
+    }
+}
+
+sourceSets.main {
+    java.srcDir(generatedVersionDir)
+}
+
+tasks.named<JavaCompile>("compileJava") {
+    dependsOn(generateVersion)
 }
 
 dependencies {
@@ -172,7 +197,7 @@ val downloadMcAssets = tasks.register("downloadMcAssets") {
 }
 
 tasks.jar {
-    archiveBaseName.set("Tenacity")
+    archiveFileName.set("$artifactName.jar")
     manifest {
         attributes(mapOf("Main-Class" to "Start"))
     }
@@ -201,8 +226,7 @@ tasks.register<JavaExec>("runClient") {
 }
 
 val releaseRoot = layout.buildDirectory.dir("release")
-val releaseVersion = project.version.toString()
-val launcherVersionId = "Tenacity $releaseVersion"
+val launcherVersionId = artifactName
 
 fun repositoryBase(group: String): String = when {
     group == "pl.tomgirl" -> "https://maven.cloverclient.com/releases/"
@@ -231,14 +255,14 @@ val fullDocs = tasks.register("fullDocs") {
     doLast {
         val dir = fullDocsDir.get().asFile
         writeReleaseDocs(dir, """
-            Tenacity $releaseVersion 完整依赖版
+            $artifactName 完整依赖版
 
             运行环境：Java 21 或更高版本
 
             启动方式：
             1. 保持本文件夹完整，不要只复制 jar 文件。
             2. 双击 启动.bat，或在本文件夹打开终端执行：
-               java -jar Tenacity-$releaseVersion-all.jar
+               java -jar $artifactName.jar
 
             游戏目录就是本文件夹：
             - 资源文件：run/assets（已附带）
@@ -249,7 +273,7 @@ val fullDocs = tasks.register("fullDocs") {
         val bat = listOf(
             "@echo off",
             "cd /d \"%~dp0\"",
-            "java -jar \"Tenacity-$releaseVersion-all.jar\"",
+            "java -jar \"$artifactName.jar\"",
             "if errorlevel 1 pause"
         ).joinToString("\r\n", postfix = "\r\n")
         File(dir, "启动.bat").writeText(bat, Charsets.US_ASCII)
@@ -263,7 +287,7 @@ val launcherDocs = tasks.register("launcherDocs") {
     doLast {
         val dir = launcherDocsDir.get().asFile
         writeReleaseDocs(dir, """
-            Tenacity $releaseVersion PCL2 / HMCL 精简版
+            $artifactName PCL2 / HMCL 精简版
 
             运行环境：Java 21 或更高版本
 
@@ -282,8 +306,7 @@ val launcherDocs = tasks.register("launcherDocs") {
 val fatJar = tasks.register<Jar>("fatJar") {
     group = "release"
     description = "将全部运行时依赖打包为可 java -jar 启动的 Tenacity jar"
-    archiveBaseName.set("Tenacity")
-    archiveClassifier.set("all")
+    archiveFileName.set("$artifactName-all.jar")
     destinationDirectory.set(layout.buildDirectory.dir("libs"))
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     manifest {
@@ -351,13 +374,13 @@ val fatJar = tasks.register<Jar>("fatJar") {
     }
 }
 
-val fullStageDir = layout.buildDirectory.dir("release-staging/full/Tenacity-$releaseVersion")
+val fullStageDir = layout.buildDirectory.dir("release-staging/full/$artifactName")
 val stageFull = tasks.register<Sync>("stageFull") {
     group = "release"
     dependsOn(fatJar, downloadMcAssets, fullDocs)
     into(fullStageDir)
     from(fatJar.flatMap { it.archiveFile }) {
-        rename { "Tenacity-$releaseVersion-all.jar" }
+        rename { "$artifactName.jar" }
     }
     from(mcAssetsDir) {
         into("run/assets")
@@ -371,9 +394,7 @@ val releaseFull = tasks.register<Zip>("releaseFull") {
     group = "release"
     description = "生成完整依赖版发布压缩包"
     dependsOn(stageFull)
-    archiveBaseName.set("Tenacity")
-    archiveVersion.set(releaseVersion)
-    archiveClassifier.set("Full")
+    archiveFileName.set("$artifactName-Full.zip")
     destinationDirectory.set(releaseRoot)
     from(layout.buildDirectory.dir("release-staging/full"))
 }
@@ -470,9 +491,7 @@ val releaseLauncher = tasks.register<Zip>("releaseLauncher") {
     group = "release"
     description = "生成 PCL2 / HMCL 精简版发布压缩包"
     dependsOn(stageLauncher)
-    archiveBaseName.set("Tenacity")
-    archiveVersion.set(releaseVersion)
-    archiveClassifier.set("PCL-HMCL")
+    archiveFileName.set("$artifactName-PCL-HMCL.zip")
     destinationDirectory.set(releaseRoot)
     from(launcherStageDir)
 }
