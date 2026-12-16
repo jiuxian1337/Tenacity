@@ -151,10 +151,8 @@ tasks.withType<JavaCompile>().configureEach {
 
 val mcVersion = "1.8.9"
 
-// 运行目录：项目根目录/run，游戏运行过程中生成的文件（日志、存档、截图等）都落在这里
 val runDir = File(projectDir, "run")
 
-// Minecraft 运行时资源（音效/音乐/多语言/图标）的下载目录：项目根目录/run/assets
 val mcAssetsDir = File(runDir, "assets")
 
 fun download(url: String, file: File) {
@@ -209,7 +207,6 @@ fun JavaExec.minecraftRuntime() {
     workingDir = runDir
     dependsOn(downloadMcAssets)
     doFirst {
-        // Gradle 不会自动创建 workingDir，这里在启动前保证运行目录存在
         runDir.mkdirs()
     }
     jvmArgs(
@@ -226,7 +223,7 @@ tasks.register<JavaExec>("runClient") {
 }
 
 val releaseRoot = layout.buildDirectory.dir("release")
-val launcherVersionId = artifactName
+val launcherVersionId = "TenacityAlpha"
 
 fun repositoryBase(group: String): String = when {
     group == "pl.tomgirl" -> "https://maven.cloverclient.com/releases/"
@@ -234,13 +231,6 @@ fun repositoryBase(group: String): String = when {
     group == "com.mojang" || group == "com.paulscode" || group == "oshi-project" || group == "net.java.dev.jna" -> "https://libraries.minecraft.net/"
     group.startsWith("com.github.") -> "https://jitpack.io/"
     else -> "https://repo1.maven.org/maven2/"
-}
-
-fun releaseConfigCopy(): CopySpec = copySpec {
-    from(File(projectDir, "run/Tenacity/Configs")) {
-        include("hypixel.json")
-        into("Tenacity/Configs")
-    }
 }
 
 fun writeReleaseDocs(dir: File, body: String) {
@@ -265,8 +255,7 @@ val fullDocs = tasks.register("fullDocs") {
                java -jar $artifactName.jar
 
             游戏目录就是本文件夹：
-            - 资源文件：run/assets（已附带）
-            - 配置文件：Tenacity/Configs/hypixel.json（已附带）
+            - 资源文件：assets（已附带）
 
             游戏运行后会在本文件夹生成 logs、saves、Tenacity 等文件。
         """)
@@ -294,11 +283,8 @@ val launcherDocs = tasks.register("launcherDocs") {
             本压缩包不包含依赖库，启动器会根据版本 JSON 自动下载所需文件（需要联网）。
 
             安装：
-            1. 将本压缩包解压到游戏目录（通常是 .minecraft），保持 versions 和 Tenacity 文件夹结构。
+            1. 将本压缩包解压到游戏目录（通常是 .minecraft），保持 versions 文件夹结构。
             2. 在 PCL2 或 HMCL 中刷新版本列表，选择 “$launcherVersionId” 启动。
-
-            配置文件已附带：Tenacity/Configs/hypixel.json
-            如果启动器开启了版本隔离，配置也放在 versions/$launcherVersionId/Tenacity/Configs/ 下。
         """)
     }
 }
@@ -383,11 +369,10 @@ val stageFull = tasks.register<Sync>("stageFull") {
         rename { "$artifactName.jar" }
     }
     from(mcAssetsDir) {
-        into("run/assets")
+        into("assets")
         include("indexes/**", "objects/**")
     }
     from(fullDocsDir)
-    with(releaseConfigCopy())
 }
 
 val releaseFull = tasks.register<Zip>("releaseFull") {
@@ -478,13 +463,6 @@ val stageLauncher = tasks.register<Sync>("stageLauncher") {
         rename { "$launcherVersionId.jar" }
     }
     from(launcherDocsDir)
-    with(releaseConfigCopy())
-    with(copySpec {
-        from(File(projectDir, "run/Tenacity/Configs")) {
-            include("hypixel.json")
-            into("versions/$launcherVersionId/Tenacity/Configs")
-        }
-    })
 }
 
 val releaseLauncher = tasks.register<Zip>("releaseLauncher") {
