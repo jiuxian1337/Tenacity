@@ -363,7 +363,7 @@ public class Scaffold extends Module {
             return false;
         }
 
-        if (pos.getY() > getYLevel()) {
+        if (pos.getY() > getYLevel() || !isReplaceable(pos)) {
             return false;
         }
 
@@ -375,7 +375,7 @@ public class Scaffold extends Module {
 
             IBlockState state = mc.theWorld.getBlockState(baseBlockPos);
             Block block = state.getBlock();
-            if (block.getCollisionBoundingBox(mc.theWorld, baseBlockPos, state) == null || MENU_BLOCKS.contains(block)) {
+            if (block.isReplaceable(mc.theWorld, baseBlockPos) || block.getCollisionBoundingBox(mc.theWorld, baseBlockPos, state) == null || MENU_BLOCKS.contains(block)) {
                 continue;
             }
 
@@ -397,8 +397,11 @@ public class Scaffold extends Module {
 
     private boolean onAir() {
         Vec3 baseVec = mc.thePlayer.getPositionEyes(1.0F);
-        BlockPos base = new BlockPos(baseVec.xCoord, getYLevel(), baseVec.zCoord);
-        return mc.theWorld.getBlockState(base).getBlock().isReplaceable(mc.theWorld, base);
+        return isReplaceable(new BlockPos(baseVec.xCoord, getYLevel(), baseVec.zCoord));
+    }
+
+    private boolean isReplaceable(BlockPos pos) {
+        return mc.theWorld.getBlockState(pos).getBlock().isReplaceable(mc.theWorld, pos);
     }
 
     private Vector2f getRotation() {
@@ -479,7 +482,7 @@ public class Scaffold extends Module {
     }
 
     private static boolean isValidStack(ItemStack stack) {
-        if (stack == null || stack.stackSize <= 0 || !(stack.getItem() instanceof ItemBlock)) {
+        if (stack == null || stack.stackSize <= 1 || !(stack.getItem() instanceof ItemBlock)) {
             return false;
         }
 
