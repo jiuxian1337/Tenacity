@@ -23,6 +23,7 @@ import dev.tenacity.ui.SplashScreen;
 import dev.tenacity.ui.clickguis.dropdown.DropdownClickGUI;
 import dev.tenacity.ui.mainmenu.CustomMainMenu;
 import dev.tenacity.utils.font.FontUtil;
+import dev.tenacity.utils.misc.AwtBootstrap;
 import dev.tenacity.utils.misc.SoundUtils;
 import dev.tenacity.viamcp.utils.AttackOrder;
 import net.minecraft.block.Block;
@@ -423,6 +424,7 @@ public class Minecraft implements IThreadListener, IPlayerUsage {
      * Starts the game: initializes the canvas, the title, the settings, etcetera.
      */
     private void startGame() throws LWJGLException {
+        AwtBootstrap.initialize();
         this.gameSettings = new GameSettings(this, this.mcDataDir);
         this.defaultResourcePacks.add(this.mcDefaultResourcePack);
         this.startTimerHackThread();
