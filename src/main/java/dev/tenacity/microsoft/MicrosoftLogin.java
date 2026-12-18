@@ -16,6 +16,7 @@ import java.awt.datatransfer.StringSelection;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -53,19 +54,10 @@ public class MicrosoftLogin {
     private static Consumer<String> callback;
 
     private static void browse(final String url) {
-        String[] browsers = {
-                "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe " + url + " -incognito",
-                "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe " + url + " -incognito",
-                "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe " + url + " -incognito",
-                "open -na \"Google Chrome\" --args --incognito \"" + url + "\""
-        };
-
-        for (String browser : browsers) {
-            try {
-                Runtime.getRuntime().exec(browser);
-                return;
-            } catch (Exception ignored) {
-            }
+        try {
+            Desktop.getDesktop().browse(URI.create(url));
+        } catch (IOException e) {
+            e.printStackTrace();
         }
     }
 
