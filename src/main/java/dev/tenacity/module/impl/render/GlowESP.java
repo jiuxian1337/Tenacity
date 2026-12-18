@@ -224,12 +224,12 @@ public class GlowESP extends Module {
                 kawaseGlowShader2.setUniformi("check", seperate.isEnabled() ? 1 : 0);
                 kawaseGlowShader2.setUniformf("lastPass", 1);
                 kawaseGlowShader2.setUniformf("exposure", (float) (exposure.getValue().floatValue() * fadeIn.getOutput().floatValue()));
-                kawaseGlowShader2.setUniformi("textureToCheck", 16);
+                kawaseGlowShader2.setUniformi("textureToCheck", GLUtil.AUX_TEXTURE_UNIT);
                 kawaseGlowShader2.setUniformf("halfpixel", 1.0f / lastBuffer.framebufferWidth, 1.0f / lastBuffer.framebufferHeight);
                 kawaseGlowShader2.setUniformf("iResolution", lastBuffer.framebufferWidth, lastBuffer.framebufferHeight);
-                GL13.glActiveTexture(GL13.GL_TEXTURE16);
+                GlStateManager.setActiveTexture(GLUtil.AUX_TEXTURE);
                 RenderUtil.bindTexture(framebuffer.framebufferTexture);
-                GL13.glActiveTexture(GL13.GL_TEXTURE0);
+                GlStateManager.setActiveTexture(GL13.GL_TEXTURE0);
                 RenderUtil.bindTexture(framebufferList.get(1).framebufferTexture);
 
                 ShaderUtil.drawQuads();
@@ -271,10 +271,10 @@ public class GlowESP extends Module {
                 glowShader.init();
                 setupGlowUniforms(0, 1f);
                 if (seperate.isEnabled()) {
-                    GL13.glActiveTexture(GL13.GL_TEXTURE16);
+                    GlStateManager.setActiveTexture(GLUtil.AUX_TEXTURE);
                     RenderUtil.bindTexture(framebuffer.framebufferTexture);
                 }
-                GL13.glActiveTexture(GL13.GL_TEXTURE0);
+                GlStateManager.setActiveTexture(GL13.GL_TEXTURE0);
                 RenderUtil.bindTexture(glowFrameBuffer.framebufferTexture);
                 GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
                 ShaderUtil.drawQuads();
@@ -333,7 +333,7 @@ public class GlowESP extends Module {
     public void setupGlowUniforms(float dir1, float dir2) {
         glowShader.setUniformi("texture", 0);
         if (seperate.isEnabled()) {
-            glowShader.setUniformi("textureToCheck", 16);
+            glowShader.setUniformi("textureToCheck", GLUtil.AUX_TEXTURE_UNIT);
         }
         glowShader.setUniformf("radius", radius.getValue().floatValue());
         glowShader.setUniformf("texelSize", 1.0f / mc.displayWidth, 1.0f / mc.displayHeight);

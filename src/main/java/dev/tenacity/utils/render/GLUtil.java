@@ -1,10 +1,14 @@
 package dev.tenacity.utils.render;
 
 import net.minecraft.client.renderer.GlStateManager;
+import org.lwjgl.opengl.GL13;
 
 import static org.lwjgl.opengl.GL11.*;
 
 public class GLUtil {
+
+    public static final int AUX_TEXTURE_UNIT = 15;
+    public static final int AUX_TEXTURE = GL13.GL_TEXTURE0 + AUX_TEXTURE_UNIT;
 
     public static void enableDepth() {
         GlStateManager.enableDepth();

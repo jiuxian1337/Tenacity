@@ -2,6 +2,7 @@ package dev.tenacity.utils.render.blur;
 
 import dev.tenacity.utils.Utils;
 import dev.tenacity.utils.misc.MathUtils;
+import dev.tenacity.utils.render.GLUtil;
 import dev.tenacity.utils.render.RenderUtil;
 import dev.tenacity.utils.render.ShaderUtil;
 import net.minecraft.client.renderer.GlStateManager;
@@ -51,9 +52,9 @@ public class BloomUtil implements Utils {
 
         gaussianBloom.init();
         setupUniforms(radius, 0, offset, weightBuffer);
-        GL13.glActiveTexture(GL13.GL_TEXTURE16);
+        GlStateManager.setActiveTexture(GLUtil.AUX_TEXTURE);
         RenderUtil.bindTexture(sourceTexture);
-        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        GlStateManager.setActiveTexture(GL13.GL_TEXTURE0);
         RenderUtil.bindTexture(framebuffer.framebufferTexture);
         ShaderUtil.drawQuads();
         gaussianBloom.unload();
@@ -66,7 +67,7 @@ public class BloomUtil implements Utils {
 
     public static void setupUniforms(int radius, int directionX, int directionY, FloatBuffer weights) {
         gaussianBloom.setUniformi("inTexture", 0);
-        gaussianBloom.setUniformi("textureToCheck", 16);
+        gaussianBloom.setUniformi("textureToCheck", GLUtil.AUX_TEXTURE_UNIT);
         gaussianBloom.setUniformf("radius", radius);
         gaussianBloom.setUniformf("texelSize", 1.0F / (float) mc.displayWidth, 1.0F / (float) mc.displayHeight);
         gaussianBloom.setUniformf("direction", directionX, directionY);
